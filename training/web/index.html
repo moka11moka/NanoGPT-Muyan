@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>训练监控 · NanoGPT-Muyan</title>
+  <style>/* styles */</style>
+</head>
+<body>
+<header><div class="wrap bar">
+  <a href="#top" class="brand"><svg width="29" height="26" viewBox="0 0 29 26" fill="none" aria-hidden="true">
+    <path d="M1 22L10 5L19 22L28 5" stroke="#ff9d5b" stroke-width="3.5" stroke-linejoin="round"/>
+    <path d="M10 22L19 5" stroke="#ff9d5b" stroke-width="3.5"/>
+  </svg>NanoGPT <span>Muyan</span></a>
+  <nav><a href="#top">训练监控</a><a href="#review">逐题评测</a><a href="#config">实验配置</a></nav>
+  <div id="sync"></div>
+</div></header>
+<main class="wrap">
+  <div id="warnings" role="status"></div>
+  <div class="heading">
+    <h1>训练监控</h1>
+    <div class="actions">
+      <label>主实验<select id="primary" aria-label="主实验"></select></label>
+      <label>对比<select id="compare" aria-label="对比实验"></select></label>
+    </div>
+  </div>
+  <section id="empty" hidden>
+    <h2>等待第一条训练记录</h2>
+    <p>在仓库根目录另开一个终端，运行下面的命令。第 0 步验证完成后就能看到初始分数。</p>
+    <code>python -m training.train</code>
+  </section>
+  <div id="content" hidden>
+    <section class="overview" id="overview" aria-label="实验进度"></section>
+    <section class="section">
+      <div class="toolbar">
+        <div class="group" id="tabs" aria-label="指标类别">
+          <button data-key="overview">概览</button><button data-key="val">评测</button>
+          <button data-key="train">训练</button><button data-key="bench">推理</button>
+        </div>
+        <div class="group small" id="axis" aria-label="横轴">
+          <button data-key="step">步数</button><button data-key="tokens">Tokens</button>
+        </div>
+      </div>
+      <div class="plots" id="plots"></div>
+      <p id="note" class="note"></p>
+    </section>
+    <section class="section" id="review">
+      <div class="toolbar">
+        <h2>逐题评测</h2>
+        <div class="actions">
+          <select id="inspect" aria-label="查看实验"></select>
+          <select id="split" aria-label="评测集"><option value="val">验证集</option><option value="test">测试集</option></select>
+        </div>
+      </div>
+      <div class="panel">
+        <div id="scores"></div>
+        <div id="samples">
+          <div class="seek">
+            <label for="slider" id="stepLabel"></label>
+            <input id="slider" type="range" min="0" max="0" value="0" aria-label="回看评测步数">
+            <button id="latest">最新</button>
+          </div>
+          <div class="toolbar filters">
+            <div class="group small" id="filter">
+              <button data-key="all">全部</button><button data-key="wrong">未通过</button>
+              <button data-key="regressed">由对变错</button>
+            </div>
+            <input id="search" type="search" placeholder="查找算式" aria-label="查找算式">
+          </div>
+          <div class="scroll">
+            <table>
+              <thead><tr><th>题目</th><th>正确答案</th><th>上次输出</th><th>本次输出</th><th>数值</th><th>格式</th></tr></thead>
+              <tbody id="answers"></tbody>
+            </table>
+          </div>
+          <div class="pager"><span id="range"></span><button id="prev">上一页</button><button id="next">下一页</button></div>
+        </div>
+      </div>
+    </section>
+    <section class="section" id="config"><h2>实验配置</h2><div id="details" class="panel"></div></section>
+  </div>
+  <footer>NanoGPT-Muyan <span>训练与评测记录</span></footer>
+</main>
+<div id="tooltip" role="tooltip" hidden></div>
+<script>
+const snapshot = /* payload */;
+/* dashboard */
+</script>
+</body>
+</html>

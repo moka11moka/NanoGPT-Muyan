@@ -16,4 +16,6 @@ Pick a question the model sometimes gets right. Sample several answers and grade
 
 Implement REINFORCE and GRPO. For PPO and DPO, start with the loss functions. Give each model one attempt per question and compare accuracy on the same held-out set with fixed decoding settings.
 
+Reuse the held-out evaluation in the [training lab](../training/README.en.md). Log training reward, KL and the fraction of all-pass and all-fail groups separately. Time sampling and updates independently.
+
 [Review the learning path](../README.en.md)
