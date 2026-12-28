@@ -1,64 +1,57 @@
-# Lesson 1 · Tokenization and training examples
+# Lesson 1 · Build a tokenizer with hello world
 
 [Home](../../README.en.md) · [Build a Transformer](../README.en.md) · [中文](README.md)
 
-We want the model to read `37|` and write `37`. First, turn that example into numbers the model can use. All you need is the **Python 3.12** standard library.
+**[Open the notebook](tokenizer.en.ipynb)** · [Try it in Colab](https://colab.research.google.com/github/moka11moka/NanoGPT-Muyan/blob/main/01_transformer/01_tokenizer_and_dataset/tokenizer.en.ipynb) · [Save your work in tokenizer.py](tokenizer.py)
 
-## 1. Turn characters into IDs
+How many tokens are in `hello world`? It depends on how you split it.
 
-Open [tokenizer.py](tokenizer.py) and write `encode(text)`. It takes a string and returns a list of integers.
+| Method | Pieces | Count |
+| --- | --- | --- |
+| Split into words and drop the space | `hello`, `world` | 2 |
+| Split into characters and keep the space | `h`, `e`, `l`, `l`, `o`, `␠`, `w`, `o`, `r`, `l`, `d` | 11 |
 
-Use `0123456789|` as your vocabulary. Each character is one token. Number them starting at zero. The separator comes last, so its ID is 10.
+Each piece is a **token**. For this lesson, use one character per token. The symbol `␠` marks an ordinary space in the table. Use the space bar in your code.
+
+## 1. Build a lookup table
+
+Read `hello world` from left to right. Assign an ID starting at zero each time you see a new character. When you reach the second `l`, reuse the first one’s ID.
+
+| Character | h | e | l | o | space | w | r | d |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| ID | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+
+This table is your **vocabulary**. Write a program that builds it from the text as a dictionary named `stoi`. Why do 11 characters need only 8 IDs?
+
+## 2. Encode and decode with the same vocabulary
+
+Write `encode(text)` to look up each character’s ID in order. Then write `decode(ids)` to turn the IDs back into text.
 
 ```text
-37|37  →  [3, 7, 10, 3, 7]
-07|07  →  [0, 7, 10, 0, 7]
+hello        → [0, 1, 2, 2, 3]
+world        → [5, 3, 6, 2, 7]
+hello world  → [0, 1, 2, 2, 3, 4, 5, 3, 6, 2, 7]
 ```
 
-Try both examples. The second one checks that the leading zero survives.
+In this vocabulary, `w` is always 5. Put two spaces between the words and check that both survive decoding.
 
-Run your file from the root of the repository. If a Python 3.12 virtual environment is active, you can use `python` in place of `python3.12`.
+## 3. Predict the next character
 
-```bash
-python3.12 01_transformer/01_tokenizer_and_dataset/tokenizer.py
-```
+Use `hello` as one training example. After `hel`, the next character is `l`. After `hell`, it’s `o`.
 
-<details>
-<summary>2. Turn the IDs back into text</summary>
+| Position | 1 | 2 | 3 | 4 |
+| --- | --- | --- | --- | --- |
+| Input character | h | e | l | l |
+| Target character | e | l | l | o |
 
-Write `decode(ids)`. Check that `decode(encode(text)) == text` for `37|37`, `07|07`, a single separator and an empty string.
+Each target is the next character in the original text. Turn both rows into IDs, then repeat with `hello world`.
 
-Try a character outside the vocabulary and an ID of `-1`. Which character would Python select with a negative index? How could you alert the caller to invalid input?
+## 4. Move the reusable parts into a Python file
 
-</details>
+Finish the exercises in the notebook, restart the kernel and run it from the top. Move the vocabulary, `encode` and `decode` into [tokenizer.py](tokenizer.py) so you can import them in the embeddings lesson. Keep your experiments and their output in the notebook.
 
-<details>
-<summary>3. Shift the targets by one position</summary>
+We recommend Python 3.12. The exercises use only the standard library, so you can also work directly in the `.py` file. Both files leave the implementation to you.
 
-At each position, the model predicts the next character. One example, `37|37`, gives us four predictions.
-
-| What the model has read | Next character |
-| --- | --- |
-| `3` | `7` |
-| `37` | `\|` |
-| `37\|` | `3` |
-| `37\|3` | `7` |
-
-Write two equal-length lists of IDs, one for the inputs and one for the targets. Repeat for `73|73`. Which two predictions actually test copying?
-
-</details>
-
-<details>
-<summary>4. Set aside 20 new examples for testing</summary>
-
-Choose two distinct digits from 0 to 9 and repeat the pair on both sides of the separator, as in `07|07`. There are 90 ordered pairs.
-
-Reserve the 20 pairs whose digits differ by 4 or 6 for testing. Train on the other 70. Check that both `37|37` and `73|73` are in the test set.
-
-Once you’ve built the model, give it only the prefix up to and including the separator. Count a success only when it generates both digits correctly on its own.
-
-</details>
-
-**Optional**　Compare the character and UTF-8 byte counts of a Chinese character, an English letter and an emoji. When BPE merges frequent pairs into a single token, what happens to vocabulary size and sequence length?
+**Optional**　Try the Chinese greeting `你好，世界`. Split it into characters, then UTF-8 bytes. What happens to the token count when BPE merges frequent adjacent pieces?
 
 [Next topic · Embeddings](../README.en.md)

@@ -2,13 +2,13 @@
 
 [中文](README.md) · [Project home](../README.en.md)
 
-The first demos will use `37|` and `73|`. Both prompts end in a vertical bar. How can the model tell whether to write 3 or 7 next?
+The first demos will use `hello world`. Select the two occurrences of `l` in `hello` and find the first layer where their representations differ.
 
 These ten demos are planned. Each will identify which numbers come from a worked example and which come from a training run.
 
 | Topic | Try this | What to watch |
 | --- | --- | --- |
-| Embedding | Replace 3 with 7. | Which row does the model look up? How does the vector change? |
+| Embedding | Replace the second `l` in `hello` with `o`. | Which row does the model look up? How does the vector change? |
 | Attention | Turn off the causal mask during training. | Can the model see the answer ahead of time? Where does the attention go? |
 | RoPE | Shift both Q and K forward by two positions. | Both vectors rotate. Does their dot product change? |
 | FFN | Switch activation functions. | Which values survive in the wider layer? How does the output change after projection? |

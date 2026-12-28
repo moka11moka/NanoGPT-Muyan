@@ -2,11 +2,11 @@
 
 [English](README.en.md) · [返回项目首页](../README.md)
 
-[第一个练习](../01_transformer/01_tokenizer_and_dataset/README.md)只用数字和竖线，装好 Python 3.12 就能开始，不用下载语料。
+[第一课](../01_transformer/01_tokenizer_and_dataset/README.md)只用一句 `hello world`。这句话用来检查分词和还原，评估模型时要另外准备没见过的文本。
 
-| 任务 | 从哪里开始 | 怎么划分数据 |
+| 任务 | 从哪里开始 | 怎么检查 |
 | --- | --- | --- |
-| 复制两位数字 | 从 0 到 9 选两个不同的数字，按顺序排列。共 90 种，保留开头的 0。 | 两个数字相差 4 或 6 的 20 对留作测试，其余 70 对用来训练。比如 37 和 73 都进测试集。 |
+| 字符分词 | 按首次出现的顺序，给 `hello world` 中的 8 种字符编号。 | 用同一份词表处理 `hello`、`world` 和 `hello  world`。最后一句有两个空格，还原时要保留。 |
 | 续写短文 | 自己写几段话，或取少量 [TinyStories](https://huggingface.co/datasets/roneneldan/TinyStories) 故事。 | 先去掉重复故事，按整篇划分训练集和验证集，再分词、切段。 |
 | 回答算术题 | 用程序生成算式并验算答案。 | 先划分算式，再改写题目。把「12 加 5 等于几」和「求 12 与 5 的和」放在同一组。 |
 

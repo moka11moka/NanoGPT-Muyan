@@ -2,12 +2,12 @@
 
 [Home](../README.en.md) · [中文](README.md)
 
-Both `37|` and `73|` end in a separator, but the next digit should be `3` for one and `7` for the other. Build a model that can read both strings, then find out how it tells them apart.
+In `hello`, the letter after `hel` is `l`. After `hell`, it’s `o`. Both prefixes end in `l`. What else does the model need to know to tell them apart?
 
 | Order | Topic | Try it |
 | --- | --- | --- |
 | 01 | [Tokenization and training examples](01_tokenizer_and_dataset/README.en.md) | Turn characters into IDs and shift the targets by one position. Compare characters, bytes and BPE. |
-| 02 | Embeddings | Look up the same digit in two positions. What changes when you add position vectors? |
+| 02 | Embeddings | Look up the two occurrences of `l` in `hello`. Compare their vectors before and after adding position embeddings. |
 | 03 | Softmax and cross-entropy | How much does the loss fall when the probability of the correct answer rises from 0.1 to 0.9? |
 | 04 | Self-attention | Use Q and K to compute a row of weights, then take a weighted sum of V. Try removing the scale factor. |
 | 05 | Causal masking, MHA and GQA | Change a future token and check earlier predictions. Calculate the cache savings from sharing keys and values. |
@@ -19,7 +19,7 @@ Both `37|` and `73|` end in a separator, but the next digit should be `3` for on
 
 ## Run a controlled comparison
 
-Start with a small GPT-2-style model. Keep the data, training steps and test cases fixed. Swap one component at a time and record loss and copy accuracy.
+Start with a small GPT-2-style model. Keep the data, training steps and test cases fixed. Swap one component at a time and record validation loss and next-character accuracy.
 
 | Component | Starting point | Alternative |
 | --- | --- | --- |
