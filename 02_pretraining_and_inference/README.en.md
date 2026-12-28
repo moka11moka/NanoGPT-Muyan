@@ -17,4 +17,6 @@ Save and reload the model, optimizer and step count. In evaluation mode, check t
 
 Record the random seed, parameter count, context length, total training tokens and tokens per second so others can repeat the experiment.
 
+[Run the training monitor](../training/README.en.md). Measure a baseline at step zero, then track validation, throughput and latency. Select a checkpoint on validation and reserve the test split for a final evaluation.
+
 [Next · Mid-training and instruction tuning](../03_midtraining_and_sft/README.en.md)

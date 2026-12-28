@@ -31,7 +31,22 @@ Both occurrences of `l` share an ID. Now try `hello world`. The space needs an I
 | [03 · Mid-training and instruction tuning](03_midtraining_and_sft/README.en.md) | An arithmetic data mix, followed by examples of how to answer | Score the math and the answer format separately |
 | [04 · Reinforcement learning](04_reinforcement_learning/README.en.md) | A grader that scores several answers to one question and gives the model a learning signal | Compare accuracy against more supervised training on the same held-out questions |
 
-The four stages cover 28 topics. The first exercise is ready to try. The later chapters are experiment plans. Each core topic will include a worked example, annotated code, an animation and a controlled comparison.
+The four stages cover 28 topics. The first lesson and the following training lab are ready to run. The other lessons are planned experiments. Each core topic will include a worked example, annotated code, an animation and a controlled comparison.
+
+## [Training monitor · Why did loss fall while the model missed one more question?](training/README.en.md)
+
+At step 550, a two-layer GPT answered `02+02=` with `4`. At step 575, it answered `8`. Its average validation loss still fell. Run the addition experiment to compare checkpoints, find regressions and measure first-token latency and throughput.
+
+From the repository root, start the dashboard in one terminal and train in another.
+
+```bash
+# Terminal 1
+python -m training.dashboard --open
+
+# Terminal 2
+python -m pip install -r training/requirements.txt
+python -m training.train --name demo --eval-every 25
+```
 
 ## Run the notebook locally
 

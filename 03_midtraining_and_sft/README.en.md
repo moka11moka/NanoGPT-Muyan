@@ -14,4 +14,6 @@ Ask “What is 12 plus 5? Reply with digits only.” If the model writes “The 
 
 Hold out questions the model never saw in training. For each version, count correct calculations, correctly formatted answers and answers that pass both checks.
 
+[Run the per-question evaluation](../training/README.en.md). Check numeric and format accuracy, then isolate answers that regressed since the previous evaluation.
+
 [Next · Reinforcement learning](../04_reinforcement_learning/README.en.md)
