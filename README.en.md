@@ -71,4 +71,8 @@ In the first code cell, split `hello world` into words and then into characters.
 
 [Prepare the data](data/README.en.md) · [Interactive demos](visualizations/README.en.md)
 
+## Reading lists
+
+Each lesson ends with **Further reading**. Start with a blog post that walks through an example. Once your code works, compare it with the official docs and source. The optional papers explain the underlying ideas. Each entry points to a specific section, figure or code excerpt and tells you what question it answers.
+
 [Lesson 1 reading list · Karpathy’s blog, nanoGPT code and papers on BPE and GPT-2](01_transformer/01_tokenizer_and_dataset/README.en.md#further-reading)

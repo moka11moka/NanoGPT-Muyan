@@ -71,4 +71,8 @@ python -m jupyterlab 01_transformer/01_tokenizer_and_dataset/tokenizer.ipynb
 
 [训练数据怎么准备](data/README.md) · [交互动画](visualizations/README.md)
 
+## 每课的参考资料
+
+每课末尾都有「课后阅读」。先看一篇能讲清例子的博客，自己写完后再对照官方文档和源码。想追到原理，就读选读里的论文。每份资料都会标出值得看的章节、图表或代码行，以及它能回答的具体问题。
+
 [第一课延伸阅读 · Karpathy 博客、nanoGPT 源码、BPE 与 GPT-2 论文](01_transformer/01_tokenizer_and_dataset/README.md#课后阅读)
