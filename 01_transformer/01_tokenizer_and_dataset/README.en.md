@@ -68,4 +68,18 @@ We recommend Python 3.12. The exercises use only the standard library, so you ca
 
 **Optional**　Try the Chinese greeting `你好，世界`. Split it into characters, then UTF-8 bytes. What happens to the token count when BPE merges frequent adjacent pieces?
 
+## Further reading
+
+Start with the blog example. Once your code works, compare it with the two short excerpts from nanoGPT.
+
+- **Blog**　[Karpathy · Character-Level Language Models](https://karpathy.github.io/2015/05/21/rnn-effectiveness/#character-level-language-models) — Start with the `hello` diagram. Both prefixes end in `l`. Why should the next character be `l` after `hel` but `o` after `hell`?
+- **Code**　[nanoGPT · prepare.py](https://github.com/karpathy/nanoGPT/blob/3adf61e154c3fe3fca428ad6bc3818b27a3b8291/data/shakespeare_char/prepare.py#L23-L35) — Compare `stoi` and `itos`. nanoGPT sorts the characters first. We assign IDs in order of first appearance, so the same letter can have different IDs in the two tables.
+- **Code**　[nanoGPT · get_batch](https://github.com/karpathy/nanoGPT/blob/3adf61e154c3fe3fca428ad6bc3818b27a3b8291/train.py#L116-L125) — Look at the last two lines of the excerpt. The input `x` starts at `i` and the target `y` at `i+1`. Try it on `hello` to get `hell` and `ello`.
+
+### Optional · From characters to subwords
+
+- **Tutorial**　[Hugging Face · Byte-Pair Encoding](https://huggingface.co/learn/llm-course/en/chapter6/5) — Count pairs in the `hug`, `pug` and `hugs` example. Why do `u` and `g` merge first?
+- **Paper**　[Sennrich et al. (2016) · Neural Machine Translation of Rare Words with Subword Units](https://aclanthology.org/P16-1162.pdf#page=3) — See Section 3.2 and Algorithm 1. Can we represent a new word by splitting it into pieces we already know?
+- **Paper**　[Radford et al. (2019) · Language Models are Unsupervised Multitask Learners](https://cdn.openai.com/better-language-models/language_models_are_unsupervised_multitask_learners.pdf#page=4) — Read Section 2.2 of the GPT-2 report. Our tokenizer stops at uppercase `H`. Why does starting from all 256 byte values let GPT-2 handle it?
+
 [Next topic · Embeddings](../README.en.md)

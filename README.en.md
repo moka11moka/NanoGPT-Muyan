@@ -55,3 +55,5 @@ python -m jupyterlab 01_transformer/01_tokenizer_and_dataset/tokenizer.en.ipynb
 In the first code cell, split `hello world` into words and then into characters. Print both results. What happened to the space?
 
 [Prepare the data](data/README.en.md) · [Interactive demos](visualizations/README.en.md)
+
+[Lesson 1 reading list · Karpathy’s blog, nanoGPT code and papers on BPE and GPT-2](01_transformer/01_tokenizer_and_dataset/README.en.md#further-reading)

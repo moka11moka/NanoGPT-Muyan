@@ -55,3 +55,5 @@ python -m jupyterlab 01_transformer/01_tokenizer_and_dataset/tokenizer.ipynb
 打开第一格，试着把 `hello world` 按单词和按字符各拆一次。打印两组结果，看看空格去了哪里。
 
 [训练数据怎么准备](data/README.md) · [交互动画](visualizations/README.md)
+
+[第一课延伸阅读 · Karpathy 博客、nanoGPT 源码、BPE 与 GPT-2 论文](01_transformer/01_tokenizer_and_dataset/README.md#课后阅读)

@@ -161,6 +161,17 @@ footer span:last-child{text-align:right}
   footer{font-size:11px}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}#diagram .trace{stroke-dashoffset:0}}
+.reading{border-top:1px solid var(--line);margin:32px 0 0;padding:25px 2px 0}
+html[lang="en"] .reading [lang="zh-CN"],html[lang="zh-CN"] .reading [lang="en"]{display:none}
+.reading h2,.reading h3{font-size:20px;font-weight:660;margin:0}
+.reading h3{font-size:17px;margin-top:24px}
+.reading p{font-size:14px;line-height:1.7;margin-top:5px;color:var(--gray)}
+.reading ul{list-style:none;padding:0;margin:13px 0}
+.reading li{display:grid;grid-template-columns:68px minmax(0,1fr);gap:8px;padding:12px 0;border-bottom:1px solid var(--line)}
+.reading li span{font-weight:550;font-size:14px;line-height:1.8;color:var(--gray)}
+.reading a{color:#2947b0;text-decoration:underline;text-decoration-color:#c4ceee;text-underline-offset:4px;font-weight:600;overflow-wrap:anywhere}
+.reading a:hover{text-decoration-color:currentColor}
+@media(max-width:640px){.reading li{grid-template-columns:1fr;gap:1px}.reading li span{font-size:13px}}
 </style>
 </head>
 <body>
@@ -220,6 +231,38 @@ footer span:last-child{text-align:right}
     <div id="tryResult"></div>
     <p id="labMessage" role="status"></p>
   </section>
+  <aside class="reading">
+    <section lang="zh-CN">
+      <h2>课后阅读</h2>
+      <p>先读博客里的例子。等自己的代码跑通了，再对照下面两段 nanoGPT 源码。</p>
+      <ul>
+        <li><span>博客</span><div><a href="https://karpathy.github.io/2015/05/21/rnn-effectiveness/#character-level-language-models" target="_blank" rel="noopener noreferrer">Karpathy · Character-Level Language Models</a><p>先看 <code>hello</code> 那张图。两次都读到 <code>l</code>，为什么第一次要猜 <code>l</code>，第二次却要猜 <code>o</code>？</p></div></li>
+        <li><span>源码</span><div><a href="https://github.com/karpathy/nanoGPT/blob/3adf61e154c3fe3fca428ad6bc3818b27a3b8291/data/shakespeare_char/prepare.py#L23-L35" target="_blank" rel="noopener noreferrer">nanoGPT · prepare.py</a><p>对照 <code>stoi</code> 和 <code>itos</code>。nanoGPT 先给字符排序，本课按第一次出现的顺序编号。同一个字母在两张表里的 ID 可以不同。</p></div></li>
+        <li><span>源码</span><div><a href="https://github.com/karpathy/nanoGPT/blob/3adf61e154c3fe3fca428ad6bc3818b27a3b8291/train.py#L116-L125" target="_blank" rel="noopener noreferrer">nanoGPT · get_batch</a><p>只看最后两行。<code>x</code> 从 <code>i</code> 开始取，<code>y</code> 从 <code>i+1</code> 开始取。用 <code>hello</code> 试一次，正好得到 <code>hell</code> 和 <code>ello</code>。</p></div></li>
+      </ul>
+      <h3>选读 · 从字符到子词</h3>
+      <ul>
+        <li><span>教程</span><div><a href="https://huggingface.co/learn/llm-course/zh-CN/chapter6/5" target="_blank" rel="noopener noreferrer">Hugging Face · 字节对编码（BPE）</a><p>跟着 <code>hug</code>、<code>pug</code> 和 <code>hugs</code> 的例子数一遍，看看为什么先合并 <code>u</code> 和 <code>g</code>。</p></div></li>
+        <li><span>论文</span><div><a href="https://aclanthology.org/P16-1162.pdf#page=3" target="_blank" rel="noopener noreferrer">Sennrich 等（2016）· Neural Machine Translation of Rare Words with Subword Units</a><p>读第 3.2 节和算法 1。遇到词表里没有的生词，能不能把它拆成几个见过的片段？</p></div></li>
+        <li><span>论文</span><div><a href="https://cdn.openai.com/better-language-models/language_models_are_unsupervised_multitask_learners.pdf#page=4" target="_blank" rel="noopener noreferrer">Radford 等（2019）· Language Models are Unsupervised Multitask Learners</a><p>读 GPT-2 报告第 2.2 节。本课遇到大写 <code>H</code> 就停了，GPT-2 从 256 种字节值开始建表，为什么就能处理它？</p></div></li>
+      </ul>
+    </section>
+    <section lang="en">
+      <h2>Further reading</h2>
+      <p>Start with the blog example. Once your code works, compare it with the two short excerpts from nanoGPT.</p>
+      <ul>
+        <li><span>Blog</span><div><a href="https://karpathy.github.io/2015/05/21/rnn-effectiveness/#character-level-language-models" target="_blank" rel="noopener noreferrer">Karpathy · Character-Level Language Models</a><p>Start with the <code>hello</code> diagram. Both prefixes end in <code>l</code>. Why should the next character be <code>l</code> after <code>hel</code> but <code>o</code> after <code>hell</code>?</p></div></li>
+        <li><span>Code</span><div><a href="https://github.com/karpathy/nanoGPT/blob/3adf61e154c3fe3fca428ad6bc3818b27a3b8291/data/shakespeare_char/prepare.py#L23-L35" target="_blank" rel="noopener noreferrer">nanoGPT · prepare.py</a><p>Compare <code>stoi</code> and <code>itos</code>. nanoGPT sorts the characters first. We assign IDs in order of first appearance, so the same letter can have different IDs in the two tables.</p></div></li>
+        <li><span>Code</span><div><a href="https://github.com/karpathy/nanoGPT/blob/3adf61e154c3fe3fca428ad6bc3818b27a3b8291/train.py#L116-L125" target="_blank" rel="noopener noreferrer">nanoGPT · get_batch</a><p>Look at the last two lines of the excerpt. The input <code>x</code> starts at <code>i</code> and the target <code>y</code> at <code>i+1</code>. Try it on <code>hello</code> to get <code>hell</code> and <code>ello</code>.</p></div></li>
+      </ul>
+      <h3>Optional · From characters to subwords</h3>
+      <ul>
+        <li><span>Tutorial</span><div><a href="https://huggingface.co/learn/llm-course/en/chapter6/5" target="_blank" rel="noopener noreferrer">Hugging Face · Byte-Pair Encoding</a><p>Count pairs in the <code>hug</code>, <code>pug</code> and <code>hugs</code> example. Why do <code>u</code> and <code>g</code> merge first?</p></div></li>
+        <li><span>Paper</span><div><a href="https://aclanthology.org/P16-1162.pdf#page=3" target="_blank" rel="noopener noreferrer">Sennrich et al. (2016) · Neural Machine Translation of Rare Words with Subword Units</a><p>See Section 3.2 and Algorithm 1. Can we represent a new word by splitting it into pieces we already know?</p></div></li>
+        <li><span>Paper</span><div><a href="https://cdn.openai.com/better-language-models/language_models_are_unsupervised_multitask_learners.pdf#page=4" target="_blank" rel="noopener noreferrer">Radford et al. (2019) · Language Models are Unsupervised Multitask Learners</a><p>Read Section 2.2 of the GPT-2 report. Our tokenizer stops at uppercase <code>H</code>. Why does starting from all 256 byte values let GPT-2 handle it?</p></div></li>
+      </ul>
+    </section>
+  </aside>
 </main>
 <footer><span>NanoGPT-Muyan / 01</span><span id="keys"></span></footer>
 <script>
