@@ -4,7 +4,11 @@
 
 **[在 Colab 里开始写](https://colab.research.google.com/github/moka11moka/NanoGPT-Muyan/blob/main/01_transformer/01_tokenizer_and_dataset/tokenizer.ipynb)** · [在 GitHub 预览 Notebook](tokenizer.ipynb)
 
-下面 5 步对应 Notebook 里的 5 个空白代码格。每次写完一格，按 `Shift + Enter` 看结果。
+**[先看动画，再写代码](../../visualizations/tokenizer.html)**。下载这个 HTML 文件，双击打开。播放到第二个 `l` 时暂停，看看它和前一个 `l` 连到了词表里的哪一格。
+
+这节课只用自己写的 `hello world`。词表（Vocab）从这句话里建，数据集（Dataset）也只放用这句话做成的 1 条样本。不需要下载语料或现成词表。
+
+动画里的 5 步对应 Notebook 里的 5 个空白代码格。每次写完一格，按 `Shift + Enter` 看结果。
 
 ## 1. 切分文本
 
@@ -53,6 +57,8 @@ hello world  → [0, 1, 2, 2, 3, 4, 5, 3, 6, 2, 7]
 | 目标字符 | e | l | l | o |
 
 每一列的目标都是原文里的下一个字符。试着把两行换成 ID，再用 `hello world` 做一遍。两行应该各有 10 个 ID。
+
+为什么少了一个？最后的 `d` 后面没有字符。整句做成了 **1 条样本，10 个预测位置**。下排的答案来自原文，这一步还没训练模型。
 
 ## 课后 · 整理到 tokenizer.py
 

@@ -1,0 +1,678 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>把 hello world 变成数字 · NanoGPT-Muyan</title>
+<style>
+:root{
+  --ink:#19243c;--gray:#536078;--dim:#707989;--paper:#f8f7f2;--line:#dedfdc;
+  --blue:#3856cc;--pale:#edf1ff;--orange:#e96632;--mono:Menlo,Consolas,"Liberation Mono",monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:var(--paper);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit}
+button,select{cursor:pointer}
+button{border:0;background:none;padding:0;display:inline-flex;align-items:center;justify-content:center;gap:7px}
+button:disabled{opacity:.35;cursor:default}
+button:not(:disabled):active{transform:translateY(1px)}
+:focus-visible{outline:3px solid #7391fa;outline-offset:4px}
+code,.mono{font-family:var(--mono);font-size:.94em}
+svg{display:block}
+p,h1,h2{margin:0}
+button svg,.ico{width:19px;height:19px;flex-shrink:0}
+header,main,footer{max-width:1088px;width:calc(100% - 88px);margin:auto}
+header,.flex,.topic,nav,.byline,footer{display:flex;align-items:center}
+header,footer,.between{justify-content:space-between}
+header{height:68px;border-bottom:1px solid var(--line);font-size:14px}
+.identity{gap:10px;letter-spacing:-.35px;font-size:17px;font-weight:730}
+.identity .mark{width:32px;height:32px}
+.topic{font-size:13px;color:var(--gray);font-weight:510;letter-spacing:0;border-left:1px solid #cdd1d9;padding-left:16px;margin-left:6px;gap:9px}
+.tools{display:flex;gap:16px}
+.tools button{font-size:14px;font-weight:540;min-height:38px}
+.tools button:hover, .tools button[aria-pressed="true"]{color:var(--blue)}
+.hero{margin:31px 0 25px;gap:10px;display:flex;align-items:center;justify-content:space-between}
+h1{font-size:clamp(32px,4.15vw,48px);line-height:1.26;letter-spacing:-.045em;font-weight:735}
+h1 em{font-family:Georgia,"Times New Roman",serif;color:var(--blue);font-weight:500;font-size:1.15em;white-space:nowrap;letter-spacing:-.035em;position:relative;display:inline-block;margin:0 .09em}
+h1 em svg{position:absolute;bottom:-.025em;left:0;width:100%;height:.19em}
+.intro{font-size:15px;color:var(--gray);max-width:330px;line-height:1.75;padding-left:20px;border-left:2px solid #d3d8e6}
+.player{border:1px solid #d8dadf;border-radius:20px;box-shadow:0 4px 0 #19243c05,0 10px 24px #1c284705;background:white;overflow:hidden}
+nav{border-bottom:1px solid var(--line)}
+nav button{position:relative;gap:10px;flex:1;height:58px;font-weight:580;color:var(--gray);font-size:15px}
+nav button i{font:500 13px var(--mono);color:#727d91}
+nav button:hover{background:#fafbff}
+nav [aria-current="step"]{color:var(--blue);background:#f4f6ff}
+nav [aria-current="step"]:after{content:"";position:absolute;height:3px;inset:auto 0 -1px;background:var(--blue)}
+nav [aria-current="step"] i{color:var(--blue)}
+.caption{padding:24px 20px 5px;text-align:center;min-height:104px}
+h2{font-size:clamp(21px,2.3vw,26px);line-height:1.36;font-weight:680;letter-spacing:-.025em}
+.caption p{color:var(--gray);margin:7px auto 0;line-height:1.6;max-width:900px}
+#diagram{position:relative;isolation:isolate;padding:0 4.5%;background:radial-gradient(#dfe3ee .78px,transparent .85px) center/17px 17px}
+#diagram:before{position:absolute;inset:0;content:"";background:linear-gradient(#fff,transparent 18%,transparent 81%,#fff);z-index:-1}
+#diagram svg{width:100%;height:auto;overflow:visible}
+#diagram .glyph{font-family:var(--mono);font-weight:600}
+#diagram text{text-anchor:middle;white-space:pre}
+#diagram .appear{animation:pop .4s cubic-bezier(.22,.85,.44,1.1) both;transform-box:fill-box;transform-origin:center}
+@keyframes pop{0%{opacity:.65;transform:translateY(-9px) scale(.88)}100%{opacity:1;transform:none}}
+#diagram .trace{stroke-dasharray:1;stroke-dashoffset:1;animation:trace .5s ease-out forwards}
+@keyframes trace{to{stroke-dashoffset:0}}
+#diagram .moveLeft{animation:slide .65s cubic-bezier(.3,.8,.5,1) both}
+@keyframes slide{from{transform:translateX(var(--distance))}to{transform:none}}
+#diagram .travel{animation:travel .55s cubic-bezier(.25,.7,.35,1) both}
+@keyframes travel{from{transform:translate(var(--dx),var(--dy));opacity:.22}to{transform:none;opacity:1}}
+#diagram.settled svg *{animation:none;stroke-dashoffset:0}
+.byline{justify-content:center;min-height:49px;color:var(--gray);font-size:14px;text-align:center;gap:10px;padding:3px 14px 12px}
+.byline:before{content:"";flex-shrink:0;width:7px;height:7px;border-radius:100%;background:var(--orange)}
+.byline span{white-space:pre-wrap}
+.controls{border-top:1px solid var(--line);padding:16px 24px;display:flex;align-items:center;gap:16px}
+.square{width:34px;height:38px;flex-shrink:0;border-radius:8px}
+.square:not(:disabled):hover,.tools button:hover{color:var(--blue)}
+.square:not(:disabled):hover{background:var(--pale)}
+#play{background:var(--blue);color:white;font-weight:600;border-radius:10px;min-width:102px;height:42px;font-size:15px;padding:0 14px;white-space:nowrap}
+#play:hover{background:#2643b7}
+.stepper{gap:2px}
+#scrub{flex:1;min-width:40px;cursor:pointer;height:24px;margin:0;appearance:none;background:transparent;--pct:0%}
+#scrub::-webkit-slider-runnable-track{height:5px;border-radius:10px;background:linear-gradient(to right,var(--blue) var(--pct),#e4e8f0 var(--pct))}
+#scrub::-webkit-slider-thumb{appearance:none;width:14px;height:14px;border-radius:50%;background:var(--blue);margin-top:-4.5px;box-shadow:0 0 0 2px white}
+#scrub::-moz-range-track{height:5px;border-radius:10px;background:#e4e8f0}
+#scrub::-moz-range-progress{background:var(--blue);height:5px}
+#scrub::-moz-range-thumb{background:var(--blue);border:2px solid white;border-radius:50%}
+#count{font:13px var(--mono);white-space:nowrap;color:var(--gray)}
+#speed{background:none;border:none;font-size:14px;font-weight:600;padding:4px 0}
+#notice{font-size:14px;padding:0 18px 14px;color:#97491a;text-align:right}
+#notice:empty{display:none}
+.notes{display:grid;grid-template-columns:1fr 1.24fr;gap:40px;padding:34px 2px}
+.notes h2,.lab h2{font-size:20px;font-weight:660}
+.notes h2 span{font:500 13px var(--mono);color:var(--blue);letter-spacing:0;display:inline-block;margin-left:8px}
+.notes p,.lab p{margin:9px 0 0;color:var(--gray);line-height:1.75;font-size:15px}
+.notes code{color:var(--ink)}
+#dict{display:grid;grid-template-columns:repeat(8,1fr);margin-top:11px;background:white;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+#dict div{padding:5px 0;display:grid;text-align:center;gap:1px;font:600 16px/1.4 var(--mono)}
+#dict div+div{border-left:1px solid #e5e6eb}
+#dict small{color:var(--blue);font-size:14px}
+#dict .space{background:#fff2e9;color:#b94c1c}
+.lab{padding:26px 28px;background:#eef1fa;border:1px solid #d9dfef;border-radius:16px}
+#trybox{gap:16px;display:flex;align-items:center;margin-top:16px;flex-wrap:wrap}
+#trybox input{background:white;padding:9px 14px;min-width:100px;max-width:100%;font:18px/1.4 var(--mono);width:290px;border:1px solid #cbd3e8;border-radius:9px;flex:1 0 200px}
+#trybox button{border-radius:8px;border:1px solid #cad2e8;background:#ffffffa8;color:#2a438f;font-size:14px;padding:7px 12px}
+#trybox button:hover{background:white;border-color:var(--blue)}
+#presets{display:flex;gap:7px;flex-wrap:wrap}
+#tryResult{display:grid;gap:6px;margin-top:18px}
+.out{display:grid;grid-template-columns:94px 1fr;gap:8px}
+.out span{color:var(--gray);font-size:14px}
+.out code{font-size:16px;word-spacing:1px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65}
+#labMessage{font-size:15px;color:#2d5087}
+#labMessage.error{color:#a73919}
+footer{gap:10px;margin:24px auto 40px;font:13px/1.6 var(--mono);color:var(--gray)}
+footer span:last-child{text-align:right}
+@media(min-width:901px) and (max-height:785px){
+  header{height:54px}
+  .hero{margin:15px 0 17px}
+  h1{font-size:clamp(30px,3.6vw,40px)}
+  nav button{height:49px}
+  .caption{min-height:85px;padding-top:13px}
+  .caption p{margin-top:4px}
+  .controls{padding-block:11px}
+  .byline{min-height:40px;padding-bottom:8px}
+}
+@media(min-width:641px) and (max-height:695px){
+  #diagram svg{max-height:230px}
+  .hero{margin:11px 0 13px}
+}
+@media(max-width:900px){
+  header,main,footer{width:calc(100% - 48px)}
+  .hero{margin:22px 0;flex-direction:column;align-items:flex-start;gap:12px}
+  .intro{max-width:none;border:0;padding:0}
+  #diagram{padding:0 3%}
+  .controls{gap:10px;padding:14px 18px}
+  .caption{min-height:105px}
+  .notes{gap:22px}
+  .tools{gap:12px}
+}
+@media(max-width:640px){
+  header,main,footer{width:calc(100% - 28px)}
+  header{height:56px}
+  .identity{font-size:15px;gap:6px}.identity .mark{width:27px;height:27px}
+  .topic{display:none}.tools button{font-size:13px;gap:5px}
+  .hero{margin:20px 2px 17px;gap:9px}
+  h1{font-size:clamp(24px,7.2vw,36px)}
+  .intro{font-size:14px;line-height:1.55}
+  nav button{font-size:13px;gap:3px;flex-direction:column;height:59px}
+  nav button i{font-size:11px}
+  .player{border-radius:15px}
+  .caption{padding:17px 12px 3px;min-height:119px}
+  .caption p{font-size:14px;margin-top:6px}
+  #diagram{padding:0 2.5%}
+  .byline{font-size:13px;min-height:56px;justify-content:center;padding:4px 10px 10px;gap:6px}
+  .controls{display:grid;grid-template-columns:auto 1fr auto auto;gap:7px 8px;padding:8px 13px 12px}
+  #scrub{grid-area:1/1/2/4;width:100%}
+  #count{grid-area:1/4/2/5;font-size:11px;text-align:right}
+  #play{min-width:88px;padding:0 10px;justify-self:start}
+  .stepper{justify-content:center;gap:9px}
+  #replay{justify-self:center}
+  #speed{font-size:13px;justify-self:end}
+  .notes{grid-template-columns:1fr;gap:20px;padding:25px 3px}
+  .notes p,.lab p{font-size:14px}
+  .lab{padding:18px 15px}
+  #trybox{gap:10px}
+  #trybox button{padding:6px 9px;font-size:13px}
+  .out{grid-template-columns:68px 1fr}
+  .out code{font-size:14px}
+  footer{font-size:11px}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}#diagram .trace{stroke-dashoffset:0}}
+</style>
+</head>
+<body>
+<header>
+  <div class="flex identity">
+    <svg class="mark" viewBox="0 0 36 36" aria-hidden="true">
+      <rect width="36" height="36" rx="10" fill="#3856cc"/>
+      <path d="M8 25V12h5l10 12h4V11" fill="none" stroke="white" stroke-width="3.6" stroke-linejoin="round"/>
+      <circle cx="27" cy="10" r="4.2" fill="#ffb175" stroke="#3856cc" stroke-width="1.6"/>
+    </svg>
+    NanoGPT-Muyan <span class="topic">01 / Tokenizer</span>
+  </div>
+  <div class="tools">
+    <button id="voice" aria-pressed="false"></button>
+    <button id="lang" lang="en">English</button>
+  </div>
+</header>
+<main>
+  <div class="hero">
+    <h1 id="title"></h1>
+    <p class="intro" id="intro"></p>
+  </div>
+  <article class="player">
+    <nav id="chapters"></nav>
+    <div class="caption">
+      <h2 id="question"></h2>
+      <p id="explain"></p>
+    </div>
+    <div id="diagram"></div>
+    <div class="byline" role="status"><span id="detail"></span></div>
+    <div class="controls">
+      <button id="play"></button>
+      <div class="flex stepper">
+        <button class="square" id="prev"></button><button class="square" id="next"></button>
+      </div>
+      <input id="scrub" type="range" min="0" value="0" step="1">
+      <span id="count"></span>
+      <button class="square" id="replay"></button>
+      <select id="speed">
+        <option value=".75">0.75×</option><option value="1" selected>1×</option>
+        <option value="1.5">1.5×</option><option value="2">2×</option>
+      </select>
+    </div>
+    <div id="notice" role="status"></div>
+  </article>
+  <section class="notes">
+    <div><h2 id="dataTitle"></h2><p id="source"></p></div>
+    <div><h2 id="vocabTitle"></h2><p id="rule"></p><div id="dict"></div></div>
+  </section>
+  <section class="lab">
+    <h2 id="tryTitle"></h2>
+    <p id="tryHint"></p>
+    <div id="trybox">
+      <input id="custom" maxlength="48" value="hello  world" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <div id="presets"></div>
+    </div>
+    <div id="tryResult"></div>
+    <p id="labMessage" role="status"></p>
+  </section>
+</main>
+<footer><span>NanoGPT-Muyan / 01</span><span id="keys"></span></footer>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const original = 'hello world';
+const tokens = Array.from(original);
+// The eight entries come from this one line. Test inputs never rebuild the table.
+const vocab = [...new Set(tokens)];
+const ids = tokens.map(ch => vocab.indexOf(ch));
+const visible = ch => ch === ' ' ? '␣' : ch;
+let en = location.hash === '#en' || new URLSearchParams(location.search).get('lang') === 'en';
+const t = (zh, english) => en ? english : zh;
+const word = ch => ch === ' ' ? t('空格','space') : ch;
+const pad = n => String(n).padStart(2,'0');
+const icons = {
+  play:'<path d="M7 4v16l13-8z" fill="currentColor"/>',
+  pause:'<path d="M8 5v14m8-14v14" stroke-width="4"/>',
+  prev:'<path d="M6 5v14M19 5 9 12l10 7z"/>',
+  next:'<path d="M18 5v14M5 5l10 7-10 7z"/>',
+  replay:'<path d="M3 11a9 9 0 1 1 2.7 7.3M3 4v7h7"/>',
+  talk:'<path d="m11 4-6 5H2v6h3l6 5zM15 8q4 4 0 8m3-11q7 7 0 14"/>',
+  mute:'<path d="m11 4-6 5H2v6h3l6 5zM16 10l5 5m0-5-5 5"/>'
+};
+function icon(name){
+  return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9" aria-hidden="true">${icons[name]}</svg>`;
+}
+const blue='#3856cc', ink='#19243c', orange='#e96632', grey='#586781';
+const pages = [
+  {count:3, label:['切分','Split'], title:['空格也算一个 token 吗？','Does a space count as a token?'],
+   lead:['看你怎么切。按单词拆，得到两个词。这一课按字符拆，每个字母和空格都占一格。','It depends on the split. We get two words, but here we count every letter and space as a token.']},
+  {count:11, label:['建词表','Vocab'], title:['第二个 l 该编几号？','Which ID does the second l get?'],
+   lead:['从左往右读。第一次见到一个字符，就从 0 开始给它编号。再遇到它，沿用原来的编号。','Read left to right. Give each new character the next ID, starting at 0. Reuse that ID every time it appears.']},
+  {count:11, label:['编码','Encode'], title:['怎么把一句话写成一串数字？','How do we turn text into numbers?'],
+   lead:['把刚才的词表固定下来。照着原句，一个字符查一次表，按顺序记下编号。','Keep the vocabulary fixed. Look up each character in the original text and write down its ID in order.']},
+  {count:11, label:['解码','Decode'], title:['只给你数字，能还原原句吗？','Can we recover the sentence from IDs?'],
+   lead:['反过来查同一张表。读到 2 就写下 l，读到 4 就敲一次空格。','Read the same table in reverse. Write an l for every 2 and a space for every 4.']},
+  {count:12, label:['做样本','Dataset'], title:['读到 hello，下一格该填什么？','What comes right after hello?'],
+   lead:['分词已经完成。现在用原文出题。每一列只能看上排这一格和它左边的内容，下排是答案。','Tokenization is done. At each position, use the top row up to that column. The bottom row gives the next character.']}
+];
+const frames = pages.flatMap((item,chapter)=>Array.from({length:item.count},(_,i)=>({chapter,i})));
+const first = chapter=>frames.findIndex(f=>f.chapter===chapter);
+let position=0, playing=false, voiceOn=false, timer=0, version=0, settleTimer=0;
+
+
+// SVG sizes follow the width of the player. A phone still gets all 11 columns.
+function scene(chapter,i,animate=true){
+  const host=$('diagram');
+  const ratio=innerWidth<=640 ? 0.95 : innerWidth<=900 ? 0.94 : 0.91;
+  const width=Math.max(262,Math.round(host.clientWidth*ratio));
+  const compact=width<555, W=width, H=compact?222:264, mid=W/2;
+  const gap=Math.min(74,(W-4)/11), size=Math.min(58,gap*.86), keyH=compact?40:54;
+  const fs=Math.max(14,Math.min(size*.58,27)), sm=compact?12:14;
+  const x=(n,len=11,step=gap)=>mid+(n-(len-1)/2)*step;
+  const y1=compact?54:61, y2=H-(compact?53:62);
+  const soft='#c6d0e6', warm='#fff0e5';
+  const path=(d,c,w=1.75,attrs='')=>`<path d="${d}" stroke="${c}" stroke-width="${w}" fill="none" stroke-linecap="round" ${attrs}/>`;
+  function rect(cx,cy,w,h,r,fill,stroke='none',sw=1){
+    return `<rect x="${cx-w/2}" y="${cy-h/2}" width="${w}" height="${h}" rx="${r}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>`;
+  }
+  function txt(cx,cy,s,font=sm,color=grey,mono=false,weight=550){
+    if(s==='␣'){
+      const r=font*.34;
+      return path(`M${cx-r} ${cy-r*.25}v${r*.68}h${2*r}v${-r*.68}`,color,Math.max(1.8,font*.105));
+    }
+    return `<text x="${cx}" y="${cy}" dy=".34em" font-size="${font}" font-weight="${weight}" fill="${color}" class="${mono?'glyph':''}">${s}</text>`;
+  }
+  function group(body,cls,style=''){
+    return `<g class="${animate?cls:''}" style="${style}">${body}</g>`;
+  }
+  function tile(cx,cy,ch,type='plain',w=size,h=keyH,font=fs){
+    const palette={
+      plain:['white','#c6cee0',ink,'#e1e5ee'],
+      done:['#eff3ff','#b3c4fa',blue,'#d0daf5'],
+      hit:[blue,blue,'white','#263c9c'],
+      hint:[warm,'#f0aa7b','#bf4816','#f7d6be'],
+      hot:[orange,orange,'white','#b5491b'],
+      fade:['#f8f9fb','#e4e7ef','#9aa4b6','#edf0f6']
+    };
+    const [bg,border,fg,shadow]=palette[type], r=Math.min(w*.25,10);
+    return rect(cx,cy+3,w,h,r,shadow)+rect(cx,cy,w,h,r,bg,border,1.2)+txt(cx,cy,visible(ch),font,fg,true);
+  }
+  function link(sx,sy,ex,ey,c,active=false){
+    const half=(ey-sy)/2;
+    const d=`M${sx} ${sy} C${sx} ${sy+half*1.2} ${ex} ${ey-half*1.2} ${ex} ${ey}`;
+    return path(d,c,active?2.4:1.45,active&&animate?'pathLength="1" class="trace"':'')+
+      `<circle cx="${ex}" cy="${ey}" r="${active?3.35:2.3}" fill="${c}"/>`;
+  }
+  function travel(body,dx,dy){
+    return group(body,'travel',`--dx:${dx}px;--dy:${dy}px`);
+  }
+  const mark=(v,active=false)=>v===' '?(active?'hot':'hint'):(active?'hit':'done');
+  let art='', detail='', spoken='', duration=1150;
+  let top='', bottom='';
+  if (chapter===0){
+    top=t('按单词切 · 2 个词','Split on whitespace · 2 words');
+    bottom=t('按字符切 · 11 个 token','Split by character · 11 tokens');
+    const pickSpace=i===1, pickL=i===2;
+    const wordW=Math.min(gap*4.2,202), wordH=compact?40:48;
+    const base=y1+wordH/2, end=y2-keyH/2-4;
+    [2,8].forEach((center,j)=>{
+      for(let k=0;k<5;k++){
+        const n=j*6+k, sx=x(center)+(k-2)*wordW*.176;
+        const strong=pickL&&tokens[n]==='l';
+        art+=link(sx,base,x(n),end,strong?blue:soft,strong);
+      }
+      art+=rect(x(center),y1,wordW,wordH,wordH/2,ink);
+      const chars=j?'world':'hello';
+      for(let k=0;k<5;k++){
+        const c=chars[k];
+        art+=txt(x(center)+(k-2)*wordW*.176,y1,c,Math.min(26,wordW*.154),pickL&&c==='l'?'#ffca90':'#fff',true);
+      }
+    });
+    const spaceWidth=Math.min(110,gap*1.58);
+    art+=link(mid,H*.5+14,mid,end,orange,true);
+    art+=rect(mid,H*.5,spaceWidth,26,13,warm,'#fac7a9');
+    art+=txt(mid,H*.5,t('空格','space'),Math.min(14,spaceWidth/3.45),'#ad4216');
+    tokens.forEach((ch,n)=>{
+      const type=ch===' '?mark(ch,pickSpace):pickL&&ch==='l'?'hit':i===0?'done':'plain';
+      art+=group(tile(x(n),y2,ch,type),'appear',`animation-delay:${i===0?(.12+.047*n):0}s`);
+    });
+    detail=[
+      t('试着数一遍。hello 有 5 个字母，world 也有 5 个，中间还有 1 个空格。','Five letters in hello, five in world, and one space between them.'),
+      t('橙色的格子里是一个空格。漏掉它，还原出来的就是 helloworld。','The orange tile holds a space. Leave it out and you get helloworld.'),
+      t('三个 l 占了三格。给它们编号时，需要几个不同的编号？','Three l’s take up three positions. How many distinct IDs do they need?')
+    ][i];
+    spoken=i===0?t('这一课只用一句 hello world。按单词切，有两个词。按字符切，十个字母加一个空格，就是十一个 token。','Just one line. Hello world. Two words, or ten letters and a space. That gives eleven character tokens.'):detail;
+    duration=[5100,3800,3700][i];
+  }else if(chapter===1){
+    const active=tokens[i], id=ids[i], seen=tokens.indexOf(active)<i, n=new Set(tokens.slice(0,i+1)).size;
+    const stride=Math.min(gap*1.23,84), cardW=Math.min(66,stride*.86);
+    const cardH=compact?55:71, to=k=>x(k,vocab.length,stride);
+    top=t(`读到第 ${i+1} 个字符，共 11 个`,`Reading character ${i+1} of 11`);
+    bottom=t(`词表 · 已记录 ${n} 种字符`,`Vocabulary · ${n} distinct ${n===1?'character':'characters'}`);
+    for(let j=0;j<=i;j++){
+      if(j===i)continue;
+      art+=link(x(j),y1+keyH/2+2,to(ids[j]),y2-cardH/2-3,tokens[j]===active?'#899ce5':'#d6deed');
+    }
+    art+=link(x(i),y1+keyH/2+2,to(id),y2-cardH/2-3,active===' '?orange:blue,true);
+    tokens.forEach((ch,k)=>{
+      art+=tile(x(k),y1,ch,k===i?mark(ch,true):k<i&&ch===active?mark(ch):k>i?'fade':ch===' '?'hint':'plain');
+    });
+    vocab.forEach((ch,k)=>{
+      if(k>=n){
+        art+=`<g stroke-dasharray="4 4">${rect(to(k),y2,cardW,cardH,7,'#fafbfe','#d4dbea')}</g>`;
+        return;
+      }
+      const lineH=cardH/2;
+      const c=k===id?(ch===' '?orange:blue):ink;
+      const card=rect(to(k),y2,cardW,cardH,7,k===id?'#eff3ff':'#fff',k===id?c:soft,k===id?2:1)+
+        txt(to(k),y2-lineH/2,visible(ch),fs*.85,c,true)+
+        path(`M${to(k)-cardW*.35} ${y2}h${cardW*.7}`,soft,1)+
+        txt(to(k),y2+lineH/2,k,fs*.85,k===id?c:blue,true);
+      art+=k!==id?card:seen?group(card,'appear'):travel(card,x(i)-to(id),y1-y2);
+    });
+    detail=seen?
+      t(`第 ${tokens.indexOf(active)+1} 格已经给 ${active} 编过号了。这次还用 ${id}，词表大小不变。`,`We first saw ${active} at position ${tokens.indexOf(active)+1}. Reuse ID ${id}. The vocabulary stays the same size.`):
+      t(`第一次遇到${active===' '?'空格':' '+active}，给它编号 ${id}。`,`First time seeing ${word(active)}. Give it ID ${id}.`);
+    if(i===0)detail=t('先给 h 编 0。词表上面是字符，下面是它的编号，也叫 ID。','Start with h at 0. Each entry shows the character above its ID.');
+    if(i===10)detail=t('最后是 d，编号 7。整句有 11 个位置，只用了 8 个不同的编号。','The last letter, d, gets ID 7. Eleven positions use just eight distinct IDs.');
+    duration=seen?2450:1450;
+    if([0,5,10].includes(i))duration=3150;
+    if([0,3,5,10].includes(i))spoken=detail;
+  }else if(chapter===2||chapter===3){
+    const enc=chapter===2;
+    const input=enc?tokens:ids, output=enc?ids:tokens;
+    const ch=tokens[i], id=ids[i];
+    const labelA=t('原文 · 11 个字符','Text · 11 characters');
+    const labelB=t('编码 · 11 个 ID','Encoding · 11 IDs');
+    top=enc?labelA:labelB;
+    bottom=enc?labelB:t('还原的文本','Decoded text');
+    const tRow=y1+keyH/2+4, bRow=y2-keyH/2-4;
+    for(let k=0;k<11;k++){
+      const active=i===k, done=k<=i;
+      const c=tokens[k]===' '?orange:blue;
+      if(done){
+        art+=link(x(k),tRow,x(k),bRow,active?c:soft,active);
+      }
+      art+=tile(x(k),y1,input[k],active?mark(tokens[k],true):tokens[k]===' '?'hint':'plain');
+      const key=tile(x(k),y2,done?output[k]:'',active?mark(tokens[k],true):done?mark(tokens[k]):'fade');
+      art+=active?travel(key,0,y1-y2):key;
+    }
+    const tagWidth=compact?67:96, cx=Math.min(W-tagWidth/2-1,Math.max(tagWidth/2+1,x(i)));
+    const lookup=`${visible(input[i])} → ${visible(output[i])}`;
+    art+=rect(cx,H/2+1,tagWidth,compact?25:30,14,ink);
+    art+=txt(cx,H/2+1,lookup,compact?14:17,'#fff',true);
+    if(enc){
+      detail=t(`查词表，${word(ch)} 对应 ${id}。把 ${id} 写在第 ${i+1} 格。`,`Look up ${word(ch)}. Write ID ${id} in position ${i+1}.`);
+      if(i===0)detail=t('刚才的词表现在有 8 项。拿第一个字母 h 去查，得到 0。','The table has eight entries. Look up the first letter, h, and you get 0.');
+      if(i===3)detail=t('两个 l 连在一起，数字里也要连着写两次 2。','Two l’s in a row give two consecutive 2s.');
+      if(i===6)detail=t('换到 world 也接着用同一张表，所以 w 还是 5。','Keep the same table for world. The ID for w is still 5.');
+      if(i===10)detail=t('原文有 11 个字符，编码后就有 11 个数字。重复的也得写下来。','Eleven characters give eleven IDs. Repeated characters keep their places.');
+    }else{
+      detail=t(`查到编号 ${id}，在第 ${i+1} 格写回${ch===' '?'一个空格':' '+ch}。`,`Look up ID ${id} and put ${word(ch)} back in position ${i+1}.`);
+      if(i===0)detail=t('现在从数字往回查。0 是 h，把 h 写回去。','Read the table backwards. ID 0 gives us h.');
+      if(i===5)detail=t('碰到 4 就敲一次空格。要是连着两个 4 呢？下面可以亲手试。','ID 4 gives one space. What if we see two 4s in a row? Try it below.');
+      if(i===10)detail=t('逐个比对，字母和空格都回到了原位。解码成功。','Every letter and space is back in place. The text matches the original.');
+    }
+    if((enc?[0,3,5,6,10]:[0,5,10]).includes(i))spoken=detail;
+    duration=spoken?2400:680;
+  }else{
+    const shift=i>0, highlight=i>=2?i-2:-1, moving=i===1;
+    // Hold the upper row still. The lower row moves exactly one cell.
+    const center=k=>x(k);
+    const h=compact?54:70;
+    top=t('输入 x · 去掉最后一个字符','Input x · drop the last character');
+    bottom=t('目标 y · 去掉第一个字符','Target y · drop the first character');
+    const pair=(n,lower,k)=>{
+      const focus=highlight===k;
+      const color=lower?orange:blue, cx=center(k), cy=lower?y2:y1;
+      const omit=!shift&&(lower?n===0:n===10);
+      const muted=highlight!==-1&&!focus&&(lower||k>highlight);
+      const fill=omit?'#f4f5f6':focus?color:muted?'#f8f9fb':lower?warm:'#edf2ff';
+      const fg=omit||muted?'#8791a5':focus?'white':lower?'#b34d23':blue;
+      let tileBody=rect(cx,cy,size,h,Math.min(8,size*.24),fill,focus?color:muted||omit?'#dfe4ed':lower?'#f6c2a4':'#becbf8')+
+        txt(cx,cy-h*.215,visible(tokens[n]),fs*.92,fg,true)+txt(cx,cy+h*.225,ids[n],Math.max(12,fs*.73),fg,true);
+      if(omit)tileBody+=path(`M${cx-size*.45} ${cy+h*.43}l${size*.9} ${-h*.86}`,orange,2.6);
+      return tileBody;
+    };
+    let output='';
+    for(let k=0;k<(shift?10:11);k++){
+      art+=pair(k,false,k);
+      output+=pair(k+(shift?1:0),true,k);
+      if(shift){
+        const c=k===highlight?orange:'#b1bdce', a=y1+h/2+7, b=y2-h/2-7;
+        art+=path(`M${center(k)} ${a}V${b}m-4 -5l4 5l4 -5`,c,k===highlight?2.8:1.5);
+      }
+    }
+    art+=moving?group(output,'moveLeft',`--distance:${gap}px`):output;
+    if(!shift){
+      art+=txt(mid,H/2,t('先把原句抄成两行','Make two copies of the sentence'),sm);
+      detail=t('上面划掉 d，因为它后面没有字符。下面划掉 h，因为它前面没有输入。','Cross out d on top because nothing follows it. Cross out h below because nothing precedes it.');
+    }else if(moving){
+      detail=t('把下面一行往左移一格。现在每一列的下方，都是原文的下一个字符。','Slide the bottom row one place left. Each target now sits below the character before it.');
+    }else{
+      const prefix=tokens.slice(0,highlight+1).map(visible).join('');
+      const next=word(tokens[highlight+1]);
+      detail=t(`读到 ${prefix}，下一个是${next==='空格'?'空格':' '+next}，目标 ID 是 ${ids[highlight+1]}。`,`After ${prefix}, the next character is ${next==='space'?'a space':next}. Target ID ${ids[highlight+1]}.`);
+      if(highlight===4)detail=t('读到 hello，答案是空格，编号 4。再往后才是 w。','Right after hello comes a space, ID 4. The w comes one step later.');
+      if(highlight===9)detail=t('最后要猜的是 d。整句做成 1 条样本，共 10 个预测位置。图里给的是原文答案。','The last target is d. One example, ten prediction positions. All targets come from the text.');
+    }
+    duration=i<2||i===11?4300:[4,5,6].includes(i)?2850:1250;
+    if([0,1,4,5,6,11].includes(i))spoken=detail;
+  }
+  art+=txt(mid,compact?12:15,top,sm,grey,false,550);
+  art+=txt(mid,H-(compact?11:15),bottom,sm,grey,false,550);
+  // Keep the final drawing visible when an inactive tab throttles SVG animations.
+  clearTimeout(settleTimer);
+  host.classList.toggle('settled',!animate);
+  host.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${top} · ${bottom} · ${detail}">${art}</svg>`;
+  if(animate)settleTimer=setTimeout(()=>host.classList.add('settled'), chapter===0?1100:680);
+  $('detail').textContent=detail;
+  return {duration,spoken};
+}
+
+// The sandbox always uses the lesson vocabulary, including on empty input.
+function testText(){
+  const chars=Array.from($('custom').value);
+  const values=chars.map(ch=>vocab.indexOf(ch));
+  const bad=values.indexOf(-1);
+  const out=$('tryResult'), msg=$('labMessage');
+  out.replaceChildren();
+  function line(label,value){
+    const row=document.createElement('div');
+    row.className='out';
+    const name=document.createElement('span'), code=document.createElement('code');
+    name.textContent=label;
+    code.textContent=value;
+    row.append(name,code);
+    out.append(row);
+  }
+  msg.classList.toggle('error',bad>=0);
+  if(bad>=0){
+    const unknown=chars[bad];
+    const tip=unknown==='H'?t('试试小写 h。','Try lowercase h.'):t('请换成表里的字符。','Use a character from the table.');
+    msg.textContent=t(`第 ${bad+1} 格的「${unknown}」在词表里找不到，编码停在这里。${tip}`,`Character ${bad+1} (“${unknown}”) is missing from the vocabulary. Encoding stopped. ${tip}`);
+    return;
+  }
+  const decoded=values.map(id=>vocab[id]).join('');
+  line(t('编码','IDs'),`[${values.join(', ')}]`);
+  line(t('还原','Text'),JSON.stringify(decoded));
+  line(t('看空格','Spaces'),chars.map(visible).join('')||'""');
+  if(!chars.length)msg.textContent=t('空字符串编码成空列表，再解码，得到的还是空字符串。词表仍有 8 项。','The empty string becomes an empty list and back. The vocabulary still has 8 entries.');
+  else if(decoded==='hello  world')msg.textContent=t('两个空格，两个 4。现在是 12 个 token，词表还是 8 项，多出的空格沿用原来的编号。','Two spaces, two 4s. There are now 12 tokens but still 8 vocabulary entries. The extra space reuses its ID.');
+  else msg.textContent=t(`共 ${chars.length} 个 token，词表仍有 8 项。能从这段文字里取出 ${chars.length-1} 个预测位置。`,`Token count: ${chars.length}. The vocabulary still has 8 entries. Next-character positions: ${chars.length-1}.`);
+}
+function label(id,name){
+  const el=$(id);
+  el.setAttribute('aria-label',name);
+  el.title=name;
+}
+function localVoice(){
+  if(!('speechSynthesis' in window) || !('SpeechSynthesisUtterance' in window))return null;
+  const voices=speechSynthesis.getVoices().filter(v=>v.localService);
+  return voices.find(v=>en?/^en[-_]US/i.test(v.lang):/^zh[-_]CN/i.test(v.lang)) ||
+    voices.find(v=>en?/^en\b/i.test(v.lang):/^(zh[-_]Hans|cmn)/i.test(v.lang));
+}
+function updateControls(){
+  const ending=position===frames.length-1;
+  const playName=playing?t('暂停','Pause'):ending?t('重播','Replay'):position===0?t('播放','Play'):t('继续','Play');
+  $('play').innerHTML=icon(playing?'pause':ending?'replay':'play')+playName;
+  $('voice').innerHTML=icon(voiceOn?'talk':'mute')+t(voiceOn?'关闭朗读':'听讲解',voiceOn?'Mute':'Narrate');
+  $('voice').setAttribute('aria-pressed',String(voiceOn));
+  $('prev').disabled=position===0;
+  $('next').disabled=ending;
+  $('count').textContent=pad(position+1)+' / '+frames.length;
+  $('scrub').value=position;
+  $('scrub').style.setProperty('--pct',100*position/(frames.length-1)+'%');
+  $('scrub').setAttribute('aria-valuetext',t(`第 ${position+1} 格，共 ${frames.length} 格`,`Frame ${position+1} of ${frames.length}`));
+}
+function stop(){
+  clearTimeout(timer);
+  version++;
+  if(voiceOn && 'speechSynthesis' in window)speechSynthesis.cancel();
+  playing=false;
+}
+function voiceUnavailable(){
+  voiceOn=false;
+  $('notice').textContent=t('当前浏览器没有可用的本地普通话语音，可以看字幕继续。','No local English voice is available in this browser. The captions are still on.');
+  updateControls();
+}
+function schedule(duration,spoken){
+  const current=version;
+  const speed=Number($('speed').value);
+  const nextFrame=()=>{
+    if(version!==current||!playing)return;
+    if(position===frames.length-1){stop();updateControls();return}
+    go(position+1,true);
+  };
+  const delay=duration/speed;
+  timer=setTimeout(nextFrame,delay);
+  if(!voiceOn||!spoken)return;
+  const voice=localVoice();
+  if(!voice){voiceUnavailable();return}
+  const clip=new SpeechSynthesisUtterance(spoken.replaceAll('␣',t('空格',' space ')).replaceAll(' ID ', ' I D '));
+  clip.voice=voice;
+  clip.lang=voice.lang;
+  clip.rate=Math.min(1.4,speed);
+  const started=performance.now();
+  clearTimeout(timer);
+  timer=setTimeout(nextFrame,Math.max(13500,delay*3));
+  clip.onend=clip.onerror=event=>{
+    if(current!==version)return;
+    clearTimeout(timer);
+    if(event.type==='error')voiceUnavailable();
+    timer=setTimeout(nextFrame,Math.max(240,delay-(performance.now()-started)));
+  };
+  speechSynthesis.speak(clip);
+}
+function go(target,run=false,animate=true){
+  stop();
+  playing=run;
+  position=Math.max(0,Math.min(frames.length-1,target));
+  const {chapter,i}=frames[position], page=pages[chapter];
+  [...$('chapters').children].forEach((button,j)=>{
+    if(chapter===j)button.setAttribute('aria-current','step');
+    else button.removeAttribute('aria-current');
+  });
+  $('question').textContent=t(...page.title);
+  $('explain').textContent=t(...page.lead);
+  const {duration,spoken}=scene(chapter,i,animate);
+  updateControls();
+  if(run)schedule(duration,spoken);
+}
+function toggle(){
+  if(playing){stop();updateControls();return}
+  go(position===frames.length-1?0:position,true);
+}
+function translate(){
+  document.documentElement.lang=t('zh-CN','en');
+  document.title=t('把 hello world 变成数字','Turn hello world into numbers')+' · NanoGPT-Muyan';
+  $('lang').textContent=t('English','中文');
+  $('lang').lang=t('en','zh-CN');
+  const hello=`<em>hello world<svg viewBox="0 0 220 12" preserveAspectRatio="none" aria-hidden="true"><path d="M3 9 Q104 -2 217 6 Q151 4 78 10" stroke="#ffa56b" fill="none" stroke-linecap="round" stroke-width="3"/></svg></em>`;
+  $('title').innerHTML=t(`把 ${hello} 变成数字`,`Turn ${hello} into IDs`);
+  $('intro').textContent=t('一句话有 11 个字符，为什么只需要 8 个编号？我们从第一个字母开始。','Eleven characters, only eight different IDs. Where did the other three go?');
+  $('chapters').replaceChildren();
+  pages.forEach((p,j)=>{
+    const button=document.createElement('button');
+    button.innerHTML=`<i>${pad(j+1)}</i>${t(...p.label)}`;
+    button.onclick=()=>go(first(j),playing);
+    $('chapters').append(button);
+  });
+  $('dataTitle').innerHTML=t('用的哪份数据？<span>Dataset</span>','Where does the data come from?');
+  $('source').innerHTML=t('我们自己写了一句 <code>hello world</code>，整份语料就这一行。它能做成 1 条训练样本，里面有 10 个位置可以练习猜下一个字符。这里没下载数据集，也没训练模型。','We typed <code>hello world</code>. That one line is the entire corpus. It gives one training example with ten positions for next-character prediction. No dataset download or model training is involved.');
+  $('vocabTitle').innerHTML=t('词表从哪来？<span>Vocab</span>','Where does the vocabulary come from?');
+  $('rule').textContent=t('按字符第一次出现的顺序编号。上面是字符，下面是 ID。␣ 表示一个空格。','IDs follow the order of first appearance. Each character sits above its ID. The ␣ symbol marks one space.');
+  $('dict').innerHTML=vocab.map((ch,k)=>`<div class="${ch===' '?'space':''}"><span>${visible(ch)}</span><small>${k}</small></div>`).join('');
+  $('tryTitle').textContent=t('多敲一个空格，会多一个编号吗？','Does an extra space need a new ID?');
+  $('tryHint').textContent=t('沿用上面这 8 个编号。试试删掉一个空格，或者把 h 改成大写。','Keep the same eight IDs. Delete one of the spaces, or change h to an uppercase H.');
+  $('presets').replaceChildren();
+  [
+    [t('原句','Original'),original],
+    [t('两个空格','Two spaces'),'hello  world'],
+    ['world','world'],
+    [t('大写 H','Uppercase H'),'Hello world'],
+    [t('清空','Clear'),'']
+  ].forEach(([name,s])=>{
+    const button=document.createElement('button');
+    button.textContent=name;
+    button.onclick=()=>{$('custom').value=s;testText()};
+    $('presets').append(button);
+  });
+  $('keys').textContent=t('空格键 播放 / 暂停　 ← → 前后一步','Space to play or pause · ← → to step');
+  ['prev','next','replay'].forEach(id=>$(id).innerHTML=icon(id));
+  label('chapters',t('选择章节','Choose a chapter'));
+  label('scrub',t('动画进度','Animation progress'));
+  label('speed',t('播放速度','Playback speed'));
+  label('prev',t('上一步','Previous frame'));
+  label('next',t('下一步','Next frame'));
+  label('replay',t('从头播放','Play from start'));
+  label('custom',t('试着输入文字','Try your own text'));
+  $('notice').textContent='';
+  testText();
+}
+$('scrub').max=frames.length-1;
+$('scrub').oninput=e=>go(Number(e.target.value),false,false);
+$('play').onclick=toggle;
+$('prev').onclick=()=>go(position-1);
+$('next').onclick=()=>go(position+1);
+$('replay').onclick=()=>go(0,true);
+$('speed').onchange=()=>{if(playing)go(position,true,false)};
+$('voice').onclick=()=>{
+  const run=playing;
+  stop();
+  if(!voiceOn && !localVoice()){voiceUnavailable();if(run)go(position,true,false);return}
+  $('notice').textContent='';
+  voiceOn=!voiceOn;
+  go(position===frames.length-1 && voiceOn?0:position,run||voiceOn,false);
+};
+$('lang').onclick=()=>{
+  const run=playing;
+  stop();en=!en;
+  translate();
+  if(voiceOn&&!localVoice())voiceUnavailable();
+  go(position,run,false);
+};
+$('custom').oninput=testText;
+document.addEventListener('keydown',e=>{
+  if(e.target.matches('input,select,textarea')||e.ctrlKey||e.altKey||e.metaKey)return;
+  if(e.key==='ArrowRight'){e.preventDefault();go(position+1)}
+  if(e.key==='ArrowLeft'){e.preventDefault();go(position-1)}
+  if(e.code==='Space'&&!e.target.matches('button')){e.preventDefault();toggle()}
+});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&playing){stop();updateControls()}});
+let lastWidth=0;
+new ResizeObserver(()=>{
+  const w=$('diagram').clientWidth;
+  if(lastWidth && w!==lastWidth)scene(frames[position].chapter,frames[position].i,false);
+  lastWidth=w;
+}).observe($('diagram'));
+translate();
+go(0);
+</script>
+</body>
+</html>

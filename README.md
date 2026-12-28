@@ -6,13 +6,13 @@
 
 ## [第一课 · 用 hello world 写一个分词器](01_transformer/01_tokenizer_and_dataset/README.md)
 
-先看 `hello`。它有 5 个字母，却只需要 4 个不同的编号。
+先看 `hello`。它有 5 个字母，却只需要 4 个不同的编号。两个 `l` 都是 2。
 
-| 字符 | h | e | l | l | o |
-| --- | --- | --- | --- | --- | --- |
-| 编号 | 0 | 1 | 2 | 2 | 3 |
+![hello world 每个字符对应的 ID 和词表](visualizations/tokenizer-preview.svg)
 
-两个 `l` 用同一个编号。把例子换成 `hello world`，中间的空格也得有自己的编号，否则还原时就变成了 `helloworld`。
+整节课的语料就一句 `hello world`。从左往右给第一次出现的字符编号，就有了图中这张 8 项词表。橙色那一格是空格，漏掉它就会把两个单词连在一起。
+
+**[看分词动画](visualizations/tokenizer.html)**　把 `tokenizer.html` 下载到本地，双击打开。试试在两个单词中间再敲一次空格。
 
 **[在 Colab 里开始写](https://colab.research.google.com/github/moka11moka/NanoGPT-Muyan/blob/main/01_transformer/01_tokenizer_and_dataset/tokenizer.ipynb)** · [在 GitHub 预览 Notebook](01_transformer/01_tokenizer_and_dataset/tokenizer.ipynb)
 
@@ -54,4 +54,4 @@ python -m jupyterlab 01_transformer/01_tokenizer_and_dataset/tokenizer.ipynb
 
 打开第一格，试着把 `hello world` 按单词和按字符各拆一次。打印两组结果，看看空格去了哪里。
 
-[训练数据怎么准备](data/README.md) · [交互动画计划](visualizations/README.md)
+[训练数据怎么准备](data/README.md) · [交互动画](visualizations/README.md)

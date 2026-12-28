@@ -4,7 +4,11 @@
 
 **[Start coding in Colab](https://colab.research.google.com/github/moka11moka/NanoGPT-Muyan/blob/main/01_transformer/01_tokenizer_and_dataset/tokenizer.en.ipynb)** · [Preview the notebook on GitHub](tokenizer.en.ipynb)
 
-Each step below matches one of the five empty code cells in the notebook. Press `Shift + Enter` to run each cell and check your work.
+**[Watch the animation](../../visualizations/tokenizer.html)**. Download the HTML file, open it in a browser and select English. Pause at the second `l` in the vocabulary step. Which entry do the two letters point to?
+
+We wrote one line, `hello world`. We build the vocabulary from that line and use it to make the only example in our dataset. There is no external corpus or vocabulary to download.
+
+Each of the five steps in the animation matches one empty code cell in the notebook. Press `Shift + Enter` to run each cell and check your work.
 
 ## 1. Split the text
 
@@ -53,6 +57,8 @@ Use `hello` as one training example. After `hel`, the next character is `l`. Aft
 | Target character | e | l | l | o |
 
 Each target is the next character in the original text. Turn both rows into IDs, then repeat with `hello world`. Each row should now have 10 IDs.
+
+Why one fewer? There is no character after the final `d`. The full line gives us **one example with ten prediction positions**. The targets are taken directly from the text. We haven’t trained a model yet.
 
 ## After the exercises · Move your code into tokenizer.py
 

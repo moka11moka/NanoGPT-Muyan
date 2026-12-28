@@ -1,10 +1,20 @@
-# 交互动画计划
+# 交互动画
 
 [English](README.en.md) · [返回项目首页](../README.md)
 
-第一组动画从 `hello world` 开始。点一下 `hello` 里的两个 `l`，看看它们从哪一层开始有了不同的表示。
+## [第 1 课 · 把 hello world 变成数字](tokenizer.html)
 
-下面是计划制作的 10 个实验。每页会标明数字来自手算示例还是实际训练。
+![字符、编号和词表的对应关系](tokenizer-preview.svg)
+
+在 GitHub 打开 [tokenizer.html](tokenizer.html)，点 **Download raw file**，双击下载的文件。已经下载仓库的话，直接打开这个文件就行。动画离线可用。点「听讲解」会使用浏览器提供的本地语音，没有普通话语音时可以看字幕。
+
+1. 先看 `hello`。两个 `l` 共用编号 2，所以它有 5 个字符、4 种字符。
+2. 在页面下方试试 `world`。词表由完整的 `hello world` 生成，单独输入 `world` 时，`w` 仍然是 5。
+3. 切到「做样本」。用方向键走到 `hello` 的末尾，看看为什么下一格是空格。
+
+[回到第一课做练习](../01_transformer/01_tokenizer_and_dataset/README.md)
+
+## 接下来计划做的 10 个实验
 
 | 主题 | 试着改一处 | 观察什么 |
 | --- | --- | --- |

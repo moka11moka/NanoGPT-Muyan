@@ -1,10 +1,20 @@
-# Planned interactive demos
+# Interactive demos
 
 [中文](README.md) · [Project home](../README.en.md)
 
-The first demos will use `hello world`. Select the two occurrences of `l` in `hello` and find the first layer where their representations differ.
+## [Lesson 1 · Turn hello world into IDs](tokenizer.html)
 
-These ten demos are planned. Each will identify which numbers come from a worked example and which come from a training run.
+![Characters, IDs and the vocabulary](tokenizer-preview.svg)
+
+Open [tokenizer.html](tokenizer.html) on GitHub and click **Download raw file**, or use the file in your local clone. Open it in a browser and select **English**. The animation works offline. **Narrate** uses a local voice when one is available. Captions are always visible.
+
+1. Watch `hello`. The two occurrences of `l` share ID 2, so five letters need only four distinct IDs.
+2. Try `world` at the bottom of the page. The vocabulary comes from the full line `hello world`, so `w` still gets ID 5.
+3. Select **Dataset**. Use the arrow keys to reach the end of `hello` and see why the next character is a space.
+
+[Back to the exercises](../01_transformer/01_tokenizer_and_dataset/README.en.md)
+
+## Ten planned experiments
 
 | Topic | Try this | What to watch |
 | --- | --- | --- |
