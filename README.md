@@ -4,7 +4,7 @@
 
 从零写一个能续写短文的小型 GPT，再教它按指令答题，最后用程序给答案打分，让模型从反馈中学习。
 
-## [第一课 · 怎样把 hello world 交给模型？](01_transformer/01_tokenizer_and_dataset/README.md)
+## [第一课 · 用 hello world 写一个分词器](01_transformer/01_tokenizer_and_dataset/README.md)
 
 先看 `hello`。它有 5 个字母，却只需要 4 个不同的编号。
 
@@ -14,7 +14,13 @@
 
 两个 `l` 用同一个编号。把例子换成 `hello world`，中间的空格也得有自己的编号，否则还原时就变成了 `helloworld`。
 
-[打开分步练习](01_transformer/01_tokenizer_and_dataset/tokenizer.ipynb) · [在 Colab 中练习](https://colab.research.google.com/github/moka11moka/NanoGPT-Muyan/blob/main/01_transformer/01_tokenizer_and_dataset/tokenizer.ipynb)
+**[在 Colab 里开始写](https://colab.research.google.com/github/moka11moka/NanoGPT-Muyan/blob/main/01_transformer/01_tokenizer_and_dataset/tokenizer.ipynb)** · [在 GitHub 预览 Notebook](01_transformer/01_tokenizer_and_dataset/tokenizer.ipynb)
+
+## 每一课怎么学
+
+1. **读 README**。先跟着例子手算一遍。比如 `hello world` 有 11 个字符，为什么只用 8 个不同的编号？
+2. **在 Notebook 里写代码**。第一课有 5 个空白代码格，依次练习切分、建词表、编码、解码和构造训练样本。每写完一格，按 `Shift + Enter` 对照预期结果。
+3. **把能复用的代码整理成 `.py`**。重启内核，从头运行一遍。把词表、`encode` 和 `decode` 写进留空的 [tokenizer.py](01_transformer/01_tokenizer_and_dataset/tokenizer.py)，再导入函数，检查 `hello  world` 中间的两个空格能否原样保留。
 
 ## 先学什么
 
@@ -27,18 +33,25 @@
 
 四个阶段共 28 个主题。第一课可以直接动手，后面的章节是实验计划。每个核心模块都会配上手算例子、带注释的代码、动画和对照实验。
 
-## 开始写第一行代码
+## 在本地运行 Notebook
 
-推荐 **Python 3.12**。第一课的代码只用标准库，不需要 GPU。可以直接在 Colab 里做练习，也可以把仓库下载到本地。
+推荐 **Python 3.12**。第一课只用 Python 标准库，普通电脑就能跑。用 Colab 可以跳过安装，做完后记得把代码保存到自己的项目里。
+
+第一次下载仓库时运行下面两行。已有仓库就直接进入项目目录。
 
 ```bash
 git clone https://github.com/moka11moka/NanoGPT-Muyan.git
 cd NanoGPT-Muyan
-python3.12 --version
 ```
 
-已有本地仓库就直接打开项目目录。使用 Conda 时，在激活的环境中运行 `python --version`，确认显示 `Python 3.12.x`。
+在 Python 3.12 环境里启动 JupyterLab。已经装过 JupyterLab 可以跳过安装那一行。
 
-先在 Notebook 里逐步试验。能把 `hello world` 编成数字、再原样还原后，把词表和两个函数整理到 [tokenizer.py](01_transformer/01_tokenizer_and_dataset/tokenizer.py)，下一课就能直接复用。
+```bash
+python --version
+python -m pip install jupyterlab
+python -m jupyterlab 01_transformer/01_tokenizer_and_dataset/tokenizer.ipynb
+```
+
+打开第一格，试着把 `hello world` 按单词和按字符各拆一次。打印两组结果，看看空格去了哪里。
 
 [训练数据怎么准备](data/README.md) · [交互动画计划](visualizations/README.md)

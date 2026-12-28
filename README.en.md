@@ -4,7 +4,7 @@
 
 Build a small GPT from scratch. Train it to finish a story, teach it to follow instructions, then use a program to grade its answers and train it on the feedback.
 
-## [Lesson 1 · How does a model read hello world?](01_transformer/01_tokenizer_and_dataset/README.en.md)
+## [Lesson 1 · Build a tokenizer with hello world](01_transformer/01_tokenizer_and_dataset/README.en.md)
 
 Start with `hello`. It has five letters but needs only four distinct IDs.
 
@@ -14,7 +14,13 @@ Start with `hello`. It has five letters but needs only four distinct IDs.
 
 Both occurrences of `l` share an ID. Now try `hello world`. The space needs an ID too, or the text will come back as `helloworld`.
 
-[Open the practice notebook](01_transformer/01_tokenizer_and_dataset/tokenizer.en.ipynb) · [Try it in Colab](https://colab.research.google.com/github/moka11moka/NanoGPT-Muyan/blob/main/01_transformer/01_tokenizer_and_dataset/tokenizer.en.ipynb)
+**[Start coding in Colab](https://colab.research.google.com/github/moka11moka/NanoGPT-Muyan/blob/main/01_transformer/01_tokenizer_and_dataset/tokenizer.en.ipynb)** · [Preview the notebook on GitHub](01_transformer/01_tokenizer_and_dataset/tokenizer.en.ipynb)
+
+## How to work through a lesson
+
+1. **Read the README** and work through the example by hand. Why do the 11 characters in `hello world` need only 8 distinct IDs?
+2. **Write your code in the notebook**. The first lesson has five empty code cells. Split the text, build a vocabulary, encode, decode, then prepare training examples. Press `Shift + Enter` after each step and compare your output with the expected result.
+3. **Move reusable code into a `.py` file**. Restart the kernel and run the notebook from the top. Put the vocabulary, `encode` and `decode` in the empty [tokenizer.py](01_transformer/01_tokenizer_and_dataset/tokenizer.py). Import the functions and check that both spaces in `hello  world` survive a round trip.
 
 ## What to learn first
 
@@ -27,18 +33,25 @@ Both occurrences of `l` share an ID. Now try `hello world`. The space needs an I
 
 The four stages cover 28 topics. The first exercise is ready to try. The later chapters are experiment plans. Each core topic will include a worked example, annotated code, an animation and a controlled comparison.
 
-## Get started
+## Run the notebook locally
 
-We recommend **Python 3.12**. The first exercise uses only the standard library and runs on a CPU. You can try it in Colab or clone the repository locally.
+We recommend **Python 3.12**. The first lesson uses only the standard library and runs on a CPU. If you use Colab, skip the local setup and save your code to your own project when you finish.
+
+Clone the repository once. If you already have a copy, open the project directory.
 
 ```bash
 git clone https://github.com/moka11moka/NanoGPT-Muyan.git
 cd NanoGPT-Muyan
-python3.12 --version
 ```
 
-Already have a local copy? Open the project folder. If you use Conda, run `python --version` in your active environment and check for `Python 3.12.x`.
+Start JupyterLab in your Python 3.12 environment. Skip the install command if JupyterLab is already installed.
 
-Work through the notebook first. Once you can turn `hello world` into IDs and back without losing a character, move the vocabulary and both functions into [tokenizer.py](01_transformer/01_tokenizer_and_dataset/tokenizer.py) for the next lesson.
+```bash
+python --version
+python -m pip install jupyterlab
+python -m jupyterlab 01_transformer/01_tokenizer_and_dataset/tokenizer.en.ipynb
+```
+
+In the first code cell, split `hello world` into words and then into characters. Print both results. What happened to the space?
 
 [Prepare the data](data/README.en.md) · [Planned visualizations](visualizations/README.en.md)

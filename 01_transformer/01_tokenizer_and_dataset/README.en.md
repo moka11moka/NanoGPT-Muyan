@@ -2,7 +2,11 @@
 
 [Home](../../README.en.md) · [Build a Transformer](../README.en.md) · [中文](README.md)
 
-**[Open the notebook](tokenizer.en.ipynb)** · [Try it in Colab](https://colab.research.google.com/github/moka11moka/NanoGPT-Muyan/blob/main/01_transformer/01_tokenizer_and_dataset/tokenizer.en.ipynb) · [Save your work in tokenizer.py](tokenizer.py)
+**[Start coding in Colab](https://colab.research.google.com/github/moka11moka/NanoGPT-Muyan/blob/main/01_transformer/01_tokenizer_and_dataset/tokenizer.en.ipynb)** · [Preview the notebook on GitHub](tokenizer.en.ipynb)
+
+Each step below matches one of the five empty code cells in the notebook. Press `Shift + Enter` to run each cell and check your work.
+
+## 1. Split the text
 
 How many tokens are in `hello world`? It depends on how you split it.
 
@@ -13,7 +17,7 @@ How many tokens are in `hello world`? It depends on how you split it.
 
 Each piece is a **token**. For this lesson, use one character per token. The symbol `␠` marks an ordinary space in the table. Use the space bar in your code.
 
-## 1. Build a lookup table
+## 2. Build a vocabulary
 
 Read `hello world` from left to right. Assign an ID starting at zero each time you see a new character. When you reach the second `l`, reuse the first one’s ID.
 
@@ -23,9 +27,9 @@ Read `hello world` from left to right. Assign an ID starting at zero each time y
 
 This table is your **vocabulary**. Write a program that builds it from the text as a dictionary named `stoi`. Why do 11 characters need only 8 IDs?
 
-## 2. Encode and decode with the same vocabulary
+## 3. Encode
 
-Write `encode(text)` to look up each character’s ID in order. Then write `decode(ids)` to turn the IDs back into text.
+Write `encode(text)` to look up each character’s ID in order. Use the vocabulary from the previous step for all three examples.
 
 ```text
 hello        → [0, 1, 2, 2, 3]
@@ -33,9 +37,13 @@ world        → [5, 3, 6, 2, 7]
 hello world  → [0, 1, 2, 2, 3, 4, 5, 3, 6, 2, 7]
 ```
 
-In this vocabulary, `w` is always 5. Put two spaces between the words and check that both survive decoding.
+If the first ID in `world` is 0, check whether you’re rebuilding the vocabulary every time you encode a string.
 
-## 3. Predict the next character
+## 4. Decode
+
+Write `decode(ids)` to turn the IDs back into text. Try `hello  world` (two spaces), `lol` and the empty string. Check that `decode(encode(text)) == text` holds for all three.
+
+## 5. Prepare training examples for next-character prediction
 
 Use `hello` as one training example. After `hel`, the next character is `l`. After `hell`, it’s `o`.
 
@@ -44,13 +52,13 @@ Use `hello` as one training example. After `hel`, the next character is `l`. Aft
 | Input character | h | e | l | l |
 | Target character | e | l | l | o |
 
-Each target is the next character in the original text. Turn both rows into IDs, then repeat with `hello world`.
+Each target is the next character in the original text. Turn both rows into IDs, then repeat with `hello world`. Each row should now have 10 IDs.
 
-## 4. Move the reusable parts into a Python file
+## After the exercises · Move your code into tokenizer.py
 
-Finish the exercises in the notebook, restart the kernel and run it from the top. Move the vocabulary, `encode` and `decode` into [tokenizer.py](tokenizer.py) so you can import them in the embeddings lesson. Keep your experiments and their output in the notebook.
+Restart the kernel and run the notebook from the top. Put the vocabulary, `encode` and `decode` in the empty [tokenizer.py](tokenizer.py) next to the notebook. Keep your calculations and printed results in the notebook. Import both functions from the file and repeat the two-space test. You’ll use them again in the embeddings lesson.
 
-We recommend Python 3.12. The exercises use only the standard library, so you can also work directly in the `.py` file. Both files leave the implementation to you.
+We recommend Python 3.12. The exercises use only the standard library, so you can also work directly in the `.py` file.
 
 **Optional**　Try the Chinese greeting `你好，世界`. Split it into characters, then UTF-8 bytes. What happens to the token count when BPE merges frequent adjacent pieces?
 

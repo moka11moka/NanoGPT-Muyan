@@ -2,7 +2,11 @@
 
 [首页](../../README.md) · [手写 Transformer](../README.md) · [English](README.en.md)
 
-**[打开 Notebook](tokenizer.ipynb)** · [在 Colab 中练习](https://colab.research.google.com/github/moka11moka/NanoGPT-Muyan/blob/main/01_transformer/01_tokenizer_and_dataset/tokenizer.ipynb) · [课后整理到 tokenizer.py](tokenizer.py)
+**[在 Colab 里开始写](https://colab.research.google.com/github/moka11moka/NanoGPT-Muyan/blob/main/01_transformer/01_tokenizer_and_dataset/tokenizer.ipynb)** · [在 GitHub 预览 Notebook](tokenizer.ipynb)
+
+下面 5 步对应 Notebook 里的 5 个空白代码格。每次写完一格，按 `Shift + Enter` 看结果。
+
+## 1. 切分文本
 
 `hello world` 有几个 token？得先看怎么切。
 
@@ -13,7 +17,7 @@
 
 每一小段叫一个 **token**。这节课按字符切。`␠` 在图里表示一个普通空格，写代码时直接敲空格键。
 
-## 1. 先建一张表
+## 2. 建词表
 
 从左到右读 `hello world`。第一次遇到的字符，从 0 开始依次编号。读到第二个 `l` 时，沿用第一个 `l` 的编号。
 
@@ -23,9 +27,9 @@
 
 这张表叫**词表**。先自己写一个字典 `stoi`，让程序根据原文生成它。检查一下，11 个字符，为什么只有 8 个编号？
 
-## 2. 用同一张表编码和解码
+## 3. 编码
 
-写 `encode(text)`，按顺序查出每个字符的 ID。再写 `decode(ids)`，把 ID 还原成原文。
+写 `encode(text)`，按顺序查出每个字符的 ID。下面三次都用上一步建好的词表。
 
 ```text
 hello        → [0, 1, 2, 2, 3]
@@ -33,9 +37,13 @@ world        → [5, 3, 6, 2, 7]
 hello world  → [0, 1, 2, 2, 3, 4, 5, 3, 6, 2, 7]
 ```
 
-同一份词表里，`w` 始终是 5。试着把两个单词之间的空格改成两个，检查解码后能不能原样保留。
+如果 `world` 的第一个编号是 0，检查一下每次编码时有没有重新建表。
 
-## 3. 让模型练习猜下一个字符
+## 4. 解码
+
+写 `decode(ids)`，把 ID 还原成原文。用 `hello  world`（中间有两个空格）、`lol` 和空字符串分别试一次，检查 `decode(encode(text)) == text` 是否都成立。
+
+## 5. 构造预测下一个字符的训练样本
 
 拿 `hello` 做一条训练样本。模型读到 `hel` 时要猜 `l`，读到 `hell` 时要猜 `o`。
 
@@ -44,13 +52,13 @@ hello world  → [0, 1, 2, 2, 3, 4, 5, 3, 6, 2, 7]
 | 输入字符 | h | e | l | l |
 | 目标字符 | e | l | l | o |
 
-每一列的目标都是原文里的下一个字符。试着把两行换成 ID，再用 `hello world` 做一遍。
+每一列的目标都是原文里的下一个字符。试着把两行换成 ID，再用 `hello world` 做一遍。两行应该各有 10 个 ID。
 
-## 4. 整理成一个 Python 文件
+## 课后 · 整理到 tokenizer.py
 
-先在 Notebook 里做完练习，重启内核，从头运行一遍。把词表、`encode` 和 `decode` 整理到 [tokenizer.py](tokenizer.py)，下一课学 Embedding 时直接导入。探索过程和试验输出留在 Notebook。
+重启内核，从头运行一遍。把词表、`encode` 和 `decode` 写进同目录下留空的 [tokenizer.py](tokenizer.py)，把手算过程和打印结果留在 Notebook。再从这个文件导入两个函数，试一次带两个空格的例子。下一课学 Embedding 时会用到它们。
 
-推荐 Python 3.12。练习本身只用标准库，也可以直接在 `.py` 文件中完成。两个文件都留出了自己写代码的空间。
+推荐 Python 3.12。练习只用标准库，也可以直接在 `.py` 文件中完成。
 
 **选做**　再看一句「你好，世界」。按字符和 UTF-8 字节分别切一次。再想想，用 BPE 把高频相邻片段合起来，token 数量会怎样变化？
 
