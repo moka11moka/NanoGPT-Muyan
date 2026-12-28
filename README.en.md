@@ -6,13 +6,13 @@ Build a small GPT from scratch. Train it to finish a story, teach it to follow i
 
 ## [Lesson 1 · Build a tokenizer with hello world](01_transformer/01_tokenizer_and_dataset/README.en.md)
 
-Start with `hello`. It has five letters but needs only four distinct IDs.
+Start with `hello`. It has five letters but needs only four distinct IDs. Both occurrences of `l` get ID 2.
 
-| Character | h | e | l | l | o |
-| --- | --- | --- | --- | --- | --- |
-| ID | 0 | 1 | 2 | 2 | 3 |
+![Characters in hello world, their IDs and the vocabulary](visualizations/tokenizer-preview.svg)
 
-Both occurrences of `l` share an ID. Now try `hello world`. The space needs an ID too, or the text will come back as `helloworld`.
+The entire corpus is one line, `hello world`. Give each new character an ID in order of first appearance and you get the eight entries above. The orange tile is a space. Lose it and the two words run together.
+
+**[Watch the tokenizer animation](visualizations/tokenizer.html)**　Download `tokenizer.html`, open it in a browser and select English. Try adding a second space between the words.
 
 **[Start coding in Colab](https://colab.research.google.com/github/moka11moka/NanoGPT-Muyan/blob/main/01_transformer/01_tokenizer_and_dataset/tokenizer.en.ipynb)** · [Preview the notebook on GitHub](01_transformer/01_tokenizer_and_dataset/tokenizer.en.ipynb)
 
@@ -69,4 +69,6 @@ python -m jupyterlab 01_transformer/01_tokenizer_and_dataset/tokenizer.en.ipynb
 
 In the first code cell, split `hello world` into words and then into characters. Print both results. What happened to the space?
 
-[Prepare the data](data/README.en.md) · [Planned visualizations](visualizations/README.en.md)
+[Prepare the data](data/README.en.md) · [Interactive demos](visualizations/README.en.md)
+
+[Lesson 1 reading list · Karpathy’s blog, nanoGPT code and papers on BPE and GPT-2](01_transformer/01_tokenizer_and_dataset/README.en.md#further-reading)
