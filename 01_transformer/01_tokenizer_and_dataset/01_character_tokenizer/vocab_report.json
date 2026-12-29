@@ -1,0 +1,87 @@
+{
+  "sources": {
+    "zh": {
+      "url": "https://www.gutenberg.org/cache/epub/23962/pg23962.txt",
+      "sha256": "bd18088ccb70d3164e3a4bc9805a6ea72095d6cc3891e4f172ed0a3d281292bb"
+    },
+    "en": {
+      "url": "https://www.gutenberg.org/cache/epub/11/pg11.txt",
+      "sha256": "01b38ea4c710a84bc18d0bd41271a5a1a92b94e97b2812f4dece97d4a694725e"
+    }
+  },
+  "train_docs": 3087,
+  "validation_docs": {
+    "zh": 281,
+    "en": 73
+  },
+  "validation_bytes": {
+    "zh": 219436,
+    "en": 17328
+  },
+  "merges": 7930,
+  "samples": {
+    "hello world": [
+      337,
+      697,
+      84,
+      2881,
+      997
+    ],
+    "hello 世界！12+05=17": [
+      337,
+      697,
+      84,
+      226,
+      4741,
+      579,
+      22,
+      23,
+      16,
+      21,
+      26,
+      34,
+      22,
+      28
+    ],
+    "hello  world": [
+      337,
+      697,
+      84,
+      226,
+      2881,
+      997
+    ],
+    "你好🌍": [
+      4800,
+      178,
+      259,
+      240,
+      241
+    ],
+    "": []
+  },
+  "tokenizer_sha256": "0b152599afff4d40fd7d9dc432b791f09ad92d01dd06900fac210e8b2a2b3662",
+  "results": [
+    {
+      "vocab": 4096,
+      "embedding_params": 1048576,
+      "zh": 60217,
+      "en": 6556,
+      "total": 66773
+    },
+    {
+      "vocab": 8192,
+      "embedding_params": 2097152,
+      "zh": 53620,
+      "en": 5652,
+      "total": 59272
+    },
+    {
+      "vocab": 16384,
+      "embedding_params": 4194304,
+      "zh": 48763,
+      "en": 4984,
+      "total": 53747
+    }
+  ]
+}

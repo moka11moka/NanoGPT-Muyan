@@ -6,8 +6,8 @@ In `hello`, the letter after `hel` is `l`. After `hell`, it’s `o`. Both prefix
 
 | Order | Topic | Try it |
 | --- | --- | --- |
-| 01 | [Tokenization and training examples](01_tokenizer_and_dataset/README.en.md) | Turn characters into IDs and shift the targets by one position. Compare characters, bytes and BPE. |
-| 02 | Embeddings | Look up the two occurrences of `l` in `hello`. Compare their vectors before and after adding position embeddings. |
+| 01 | [Tokenization and training examples](01_tokenizer_and_dataset/README.en.md) | Go from eight characters to an 8K vocabulary. Align `hell` with `ello`, then build a batch from two short texts. |
+| 02 | Embeddings | Turn a batch of IDs into vectors. Using the character vocabulary, compare the two `l` vectors in `hello` before and after adding position embeddings. |
 | 03 | Softmax and cross-entropy | How much does the loss fall when the probability of the correct answer rises from 0.1 to 0.9? |
 | 04 | Self-attention | Use Q and K to compute a row of weights, then take a weighted sum of V. Try removing the scale factor. |
 | 05 | Causal masking, MHA and GQA | Change a future token and check earlier predictions. Calculate the cache savings from sharing keys and values. |
@@ -19,7 +19,7 @@ In `hello`, the letter after `hel` is `l`. After `hell`, it’s `o`. Both prefix
 
 ## Run a controlled comparison
 
-Start with a small GPT-2-style model. Keep the data, training steps and test cases fixed. Swap one component at a time and record validation loss and next-character accuracy.
+Start with a small GPT-2-style model. Keep the tokenizer, data, training steps and test cases fixed. Swap one component at a time and record validation loss and next-token accuracy.
 
 | Component | Starting point | Alternative |
 | --- | --- | --- |
