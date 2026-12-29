@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>把 hello world 变成数字 · NanoGPT-Muyan</title>
+<title>从文字到训练样本 · NanoGPT-Muyan</title>
 <style>
 :root{
   --ink:#19243c;--gray:#536078;--dim:#707989;--paper:#f8f7f2;--line:#dedfdc;
@@ -172,6 +172,43 @@ html[lang="en"] .reading [lang="zh-CN"],html[lang="zh-CN"] .reading [lang="en"]{
 .reading a{color:#2947b0;text-decoration:underline;text-decoration-color:#c4ceee;text-underline-offset:4px;font-weight:600;overflow-wrap:anywhere}
 .reading a:hover{text-decoration-color:currentColor}
 @media(max-width:640px){.reading li{grid-template-columns:1fr;gap:1px}.reading li span{font-size:13px}}
+[hidden]{display:none!important}
+#parts button+button{border-left:1px solid var(--line)}
+#parts button{font-size:16px;height:52px;flex-direction:row}
+.choice,#chapters{display:flex;align-items:center;justify-content:center;gap:5px}
+.choice{padding:16px 8px 0;flex-wrap:wrap}
+.choice button{font-size:14px;line-height:1.3;border-radius:7px;color:var(--gray);padding:7px 14px;font-weight:550}
+.choice button:hover{background:var(--pale);color:var(--blue)}
+#chapters [aria-current]{color:white;background:var(--blue)}
+#mask{border:1px solid #cbd3e8;margin-left:8px;color:#344d9e;padding:6px 11px}
+#mask[aria-pressed=true]{background:#fff1e5;color:#953d19;border-color:#fac7a9}
+.caption{padding-top:15px;min-height:94px}
+#parts button[aria-current=step] i{font-weight:700}
+@media(max-width:640px){
+  #parts button{font-size:13px;line-height:1.25;padding:0 6px;gap:5px}
+  .choice{padding-top:12px;gap:3px}
+  #chapters{gap:2px}
+  .choice button,#mask{font-size:12px;padding:7px 9px}
+  #mask{margin-left:3px}
+  .caption{min-height:112px}
+}
+@media(max-width:365px){
+  #parts button{height:54px;flex-direction:column;gap:1px}
+  .choice button,#mask{padding:6px}
+}
+@media(min-width:901px) and (max-height:785px){
+  .choice{padding-top:10px}
+  .caption{min-height:81px;padding-top:11px}
+}
+
+#chapters{flex-wrap:wrap}
+#diagram .grow{transform-origin:left;transform-box:fill-box;animation:grow .55s ease-out both}
+@keyframes grow{from{transform:scaleX(.05)}to{transform:scaleX(1)}}
+#compare{margin-top:24px}
+#compareOptions{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}
+#compareOptions button{padding:7px 12px;border:1px solid #cad2e8;border-radius:8px;background:white;color:#2a438f;font-size:14px}
+#compareOptions button[aria-pressed=true]{background:var(--blue);color:white;border-color:var(--blue)}
+#compareResult{line-height:1.7;font-size:16px;white-space:pre-wrap;color:#253b85}
 </style>
 </head>
 <body>
@@ -182,7 +219,7 @@ html[lang="en"] .reading [lang="zh-CN"],html[lang="zh-CN"] .reading [lang="en"]{
       <path d="M8 25V12h5l10 12h4V11" fill="none" stroke="white" stroke-width="3.6" stroke-linejoin="round"/>
       <circle cx="27" cy="10" r="4.2" fill="#ffb175" stroke="#3856cc" stroke-width="1.6"/>
     </svg>
-    NanoGPT-Muyan <span class="topic">01 / Tokenizer</span>
+    NanoGPT-Muyan <span class="topic" id="topic"></span>
   </div>
   <div class="tools">
     <button id="voice" aria-pressed="false"></button>
@@ -195,7 +232,14 @@ html[lang="en"] .reading [lang="zh-CN"],html[lang="zh-CN"] .reading [lang="en"]{
     <p class="intro" id="intro"></p>
   </div>
   <article class="player">
-    <nav id="chapters"></nav>
+    <nav id="parts">
+      <button id="part1"></button>
+      <button id="part2"></button>
+    </nav>
+    <div class="choice">
+      <div id="chapters" role="group"></div>
+      <button id="mask" type="button" hidden></button>
+    </div>
     <div class="caption">
       <h2 id="question"></h2>
       <p id="explain"></p>
@@ -217,11 +261,11 @@ html[lang="en"] .reading [lang="zh-CN"],html[lang="zh-CN"] .reading [lang="en"]{
     </div>
     <div id="notice" role="status"></div>
   </article>
-  <section class="notes">
+  <section id="charNotes" class="notes">
     <div><h2 id="dataTitle"></h2><p id="source"></p></div>
     <div><h2 id="vocabTitle"></h2><p id="rule"></p><div id="dict"></div></div>
   </section>
-  <section class="lab">
+  <section id="charLab" class="lab">
     <h2 id="tryTitle"></h2>
     <p id="tryHint"></p>
     <div id="trybox">
@@ -231,35 +275,61 @@ html[lang="en"] .reading [lang="zh-CN"],html[lang="zh-CN"] .reading [lang="en"]{
     <div id="tryResult"></div>
     <p id="labMessage" role="status"></p>
   </section>
-  <aside class="reading">
+  <section class="lab" id="compare" hidden>
+    <h2 id="compareTitle"></h2>
+    <p id="compareHint"></p>
+    <div id="compareOptions"></div>
+    <code id="compareResult" aria-live="polite"></code>
+  </section>
+  <aside class="reading" id="reading-tokenizer">
     <section lang="zh-CN">
       <h2>课后阅读</h2>
-      <p>先读博客里的例子。等自己的代码跑通了，再对照下面两段 nanoGPT 源码。</p>
       <ul>
-        <li><span>博客</span><div><a href="https://karpathy.github.io/2015/05/21/rnn-effectiveness/#character-level-language-models" target="_blank" rel="noopener noreferrer">Karpathy · Character-Level Language Models</a><p>先看 <code>hello</code> 那张图。两次都读到 <code>l</code>，为什么第一次要猜 <code>l</code>，第二次却要猜 <code>o</code>？</p></div></li>
-        <li><span>源码</span><div><a href="https://github.com/karpathy/nanoGPT/blob/3adf61e154c3fe3fca428ad6bc3818b27a3b8291/data/shakespeare_char/prepare.py#L23-L35" target="_blank" rel="noopener noreferrer">nanoGPT · prepare.py</a><p>对照 <code>stoi</code> 和 <code>itos</code>。nanoGPT 先给字符排序，本课按第一次出现的顺序编号。同一个字母在两张表里的 ID 可以不同。</p></div></li>
-        <li><span>源码</span><div><a href="https://github.com/karpathy/nanoGPT/blob/3adf61e154c3fe3fca428ad6bc3818b27a3b8291/train.py#L116-L125" target="_blank" rel="noopener noreferrer">nanoGPT · get_batch</a><p>只看最后两行。<code>x</code> 从 <code>i</code> 开始取，<code>y</code> 从 <code>i+1</code> 开始取。用 <code>hello</code> 试一次，正好得到 <code>hell</code> 和 <code>ello</code>。</p></div></li>
-      </ul>
-      <h3>选读 · 从字符到子词</h3>
-      <ul>
+        <li><span>博客</span><div><a href="https://karpathy.github.io/2015/05/21/rnn-effectiveness/#character-level-language-models" target="_blank" rel="noopener noreferrer">Karpathy · Character-Level Language Models</a><p>看 <code>hello</code> 那张图。两个 <code>l</code> 出现的位置不同，为什么用同一个编号？</p></div></li>
         <li><span>教程</span><div><a href="https://huggingface.co/learn/llm-course/zh-CN/chapter6/5" target="_blank" rel="noopener noreferrer">Hugging Face · 字节对编码（BPE）</a><p>跟着 <code>hug</code>、<code>pug</code> 和 <code>hugs</code> 的例子数一遍，看看为什么先合并 <code>u</code> 和 <code>g</code>。</p></div></li>
-        <li><span>论文</span><div><a href="https://aclanthology.org/P16-1162.pdf#page=3" target="_blank" rel="noopener noreferrer">Sennrich 等（2016）· Neural Machine Translation of Rare Words with Subword Units</a><p>读第 3.2 节和算法 1。遇到词表里没有的生词，能不能把它拆成几个见过的片段？</p></div></li>
-        <li><span>论文</span><div><a href="https://cdn.openai.com/better-language-models/language_models_are_unsupervised_multitask_learners.pdf#page=4" target="_blank" rel="noopener noreferrer">Radford 等（2019）· Language Models are Unsupervised Multitask Learners</a><p>读 GPT-2 报告第 2.2 节。本课遇到大写 <code>H</code> 就停了，GPT-2 从 256 种字节值开始建表，为什么就能处理它？</p></div></li>
+        <li><span>实作</span><div><a href="https://huggingface.co/learn/llm-course/zh-CN/chapter6/8" target="_blank" rel="noopener noreferrer">Hugging Face · 模块化构建 tokenizer</a><p>看「从头开始构建 BPE tokenizer」，找出预分词器和解码器分别做了什么。</p></div></li>
+        <li><span>文档</span><div><a href="https://huggingface.co/docs/tokenizers/v0.22.2/en/api/pre-tokenizers" target="_blank" rel="noopener noreferrer">Tokenizers · Pre-tokenizers</a><p>看 <code>Digits</code>、<code>Sequence</code> 和 <code>ByteLevel</code>。为什么能保留前导零，又不用给每个整数分配 ID？</p></div></li>
+        <li><span>文档</span><div><a href="https://huggingface.co/docs/tokenizers/v0.22.2/api/trainers" target="_blank" rel="noopener noreferrer">Tokenizers · BpeTrainer</a><p>对照 <code>vocab_size</code>、<code>min_frequency</code>、<code>initial_alphabet</code> 和 <code>special_tokens</code>。哪两组条目会先占用预算？</p></div></li>
+        <li><span>源码</span><div><a href="https://github.com/karpathy/nanoGPT/blob/3adf61e154c3fe3fca428ad6bc3818b27a3b8291/data/shakespeare_char/prepare.py#L23-L35" target="_blank" rel="noopener noreferrer">nanoGPT · prepare.py</a><p>对照 <code>stoi</code> 和 <code>itos</code>。nanoGPT 先给字符排序，本课按第一次出现的顺序编号。同一个字母在两张表里的 ID 可以不同。</p></div></li>
+      </ul>
+      <h3>选读 · 从子词到字节</h3>
+      <ul>
+        <li><span>论文</span><div><a href="https://aclanthology.org/P16-1162.pdf#page=3" target="_blank" rel="noopener noreferrer">Sennrich 等（2016）· Neural Machine Translation of Rare Words with Subword Units</a><p>读 PDF 第 3 页的 3.2 节和第 4 页的算法 1。遇到词表里没有的生词，能不能把它拆成几个见过的片段？</p></div></li>
+        <li><span>论文</span><div><a href="https://cdn.openai.com/better-language-models/language_models_are_unsupervised_multitask_learners.pdf#page=4" target="_blank" rel="noopener noreferrer">Radford 等（2019）· Language Models are Unsupervised Multitask Learners</a><p>读 GPT-2 报告第 2.2 节。手写字符表遇到大写 <code>H</code> 就停了，GPT-2 从 256 种字节值开始建表，为什么就能处理它？</p></div></li>
       </ul>
     </section>
     <section lang="en">
       <h2>Further reading</h2>
-      <p>Start with the blog example. Once your code works, compare it with the two short excerpts from nanoGPT.</p>
+      <ul>
+        <li><span>Blog</span><div><a href="https://karpathy.github.io/2015/05/21/rnn-effectiveness/#character-level-language-models" target="_blank" rel="noopener noreferrer">Karpathy · Character-Level Language Models</a><p>Look at the <code>hello</code> diagram. Why do both occurrences of <code>l</code> share an ID?</p></div></li>
+        <li><span>Tutorial</span><div><a href="https://huggingface.co/learn/llm-course/en/chapter6/5" target="_blank" rel="noopener noreferrer">Hugging Face · Byte-Pair Encoding</a><p>Count pairs in the <code>hug</code>, <code>pug</code> and <code>hugs</code> example. Why do <code>u</code> and <code>g</code> merge first?</p></div></li>
+        <li><span>Walkthrough</span><div><a href="https://huggingface.co/learn/llm-course/en/chapter6/8#building-a-bpe-tokenizer-from-scratch" target="_blank" rel="noopener noreferrer">Hugging Face · Building a BPE tokenizer from scratch</a><p>Locate the pre-tokenizer and decoder. What does each do?</p></div></li>
+        <li><span>Docs</span><div><a href="https://huggingface.co/docs/tokenizers/v0.22.2/en/api/pre-tokenizers" target="_blank" rel="noopener noreferrer">Tokenizers · Pre-tokenizers</a><p>Read <code>Digits</code>, <code>Sequence</code> and <code>ByteLevel</code>. How can we keep a leading zero without assigning an ID to every integer?</p></div></li>
+        <li><span>Docs</span><div><a href="https://huggingface.co/docs/tokenizers/v0.22.2/api/trainers" target="_blank" rel="noopener noreferrer">Tokenizers · BpeTrainer</a><p>Compare <code>vocab_size</code>, <code>min_frequency</code>, <code>initial_alphabet</code> and <code>special_tokens</code>. Which two groups use some of the budget up front?</p></div></li>
+        <li><span>Code</span><div><a href="https://github.com/karpathy/nanoGPT/blob/3adf61e154c3fe3fca428ad6bc3818b27a3b8291/data/shakespeare_char/prepare.py#L23-L35" target="_blank" rel="noopener noreferrer">nanoGPT · prepare.py</a><p>Compare <code>stoi</code> and <code>itos</code>. nanoGPT sorts the characters first. We assign IDs in order of first appearance, so the same letter can have different IDs in the two tables.</p></div></li>
+      </ul>
+      <h3>Optional · From subwords to bytes</h3>
+      <ul>
+        <li><span>Paper</span><div><a href="https://aclanthology.org/P16-1162.pdf#page=3" target="_blank" rel="noopener noreferrer">Sennrich et al. (2016) · Neural Machine Translation of Rare Words with Subword Units</a><p>Read Section 3.2 on PDF page 3 and Algorithm 1 on page 4. Can we represent a new word by splitting it into pieces we already know?</p></div></li>
+        <li><span>Paper</span><div><a href="https://cdn.openai.com/better-language-models/language_models_are_unsupervised_multitask_learners.pdf#page=4" target="_blank" rel="noopener noreferrer">Radford et al. (2019) · Language Models are Unsupervised Multitask Learners</a><p>Read Section 2.2 of the GPT-2 report. Our character tokenizer stops at uppercase <code>H</code>. Why does starting from all 256 byte values let GPT-2 handle it?</p></div></li>
+      </ul>
+    </section>
+  </aside>
+  <aside class="reading" id="reading-dataset">
+    <section lang="zh-CN">
+      <h2>课后阅读</h2>
+      <ul>
+        <li><span>博客</span><div><a href="https://karpathy.github.io/2015/05/21/rnn-effectiveness/#character-level-language-models" target="_blank" rel="noopener noreferrer">Karpathy · Character-Level Language Models</a><p>先看 <code>hello</code> 那张图。两次都读到 <code>l</code>，为什么第一次要猜 <code>l</code>，第二次却要猜 <code>o</code>？</p></div></li>
+        <li><span>源码</span><div><a href="https://github.com/karpathy/nanoGPT/blob/3adf61e154c3fe3fca428ad6bc3818b27a3b8291/train.py#L116-L125" target="_blank" rel="noopener noreferrer">nanoGPT · get_batch</a><p>只看最后两行。<code>x</code> 从 <code>i</code> 开始取，<code>y</code> 从 <code>i+1</code> 开始取。用 <code>hello</code> 试一次，正好得到 <code>hell</code> 和 <code>ello</code>。</p></div></li>
+        <li><span>官方文档</span><div><a href="https://docs.pytorch.org/docs/2.8/data.html#automatic-batching-default" target="_blank" rel="noopener noreferrer">PyTorch · Automatic batching (default)</a><p>接着看 Working with <code>collate_fn</code>。两条形状为 <code>[4]</code> 的输入怎样叠成 <code>[2, 4]</code>？</p></div></li>
+      </ul>
+    </section>
+    <section lang="en">
+      <h2>Further reading</h2>
       <ul>
         <li><span>Blog</span><div><a href="https://karpathy.github.io/2015/05/21/rnn-effectiveness/#character-level-language-models" target="_blank" rel="noopener noreferrer">Karpathy · Character-Level Language Models</a><p>Start with the <code>hello</code> diagram. Both prefixes end in <code>l</code>. Why should the next character be <code>l</code> after <code>hel</code> but <code>o</code> after <code>hell</code>?</p></div></li>
-        <li><span>Code</span><div><a href="https://github.com/karpathy/nanoGPT/blob/3adf61e154c3fe3fca428ad6bc3818b27a3b8291/data/shakespeare_char/prepare.py#L23-L35" target="_blank" rel="noopener noreferrer">nanoGPT · prepare.py</a><p>Compare <code>stoi</code> and <code>itos</code>. nanoGPT sorts the characters first. We assign IDs in order of first appearance, so the same letter can have different IDs in the two tables.</p></div></li>
         <li><span>Code</span><div><a href="https://github.com/karpathy/nanoGPT/blob/3adf61e154c3fe3fca428ad6bc3818b27a3b8291/train.py#L116-L125" target="_blank" rel="noopener noreferrer">nanoGPT · get_batch</a><p>Look at the last two lines of the excerpt. The input <code>x</code> starts at <code>i</code> and the target <code>y</code> at <code>i+1</code>. Try it on <code>hello</code> to get <code>hell</code> and <code>ello</code>.</p></div></li>
-      </ul>
-      <h3>Optional · From characters to subwords</h3>
-      <ul>
-        <li><span>Tutorial</span><div><a href="https://huggingface.co/learn/llm-course/en/chapter6/5" target="_blank" rel="noopener noreferrer">Hugging Face · Byte-Pair Encoding</a><p>Count pairs in the <code>hug</code>, <code>pug</code> and <code>hugs</code> example. Why do <code>u</code> and <code>g</code> merge first?</p></div></li>
-        <li><span>Paper</span><div><a href="https://aclanthology.org/P16-1162.pdf#page=3" target="_blank" rel="noopener noreferrer">Sennrich et al. (2016) · Neural Machine Translation of Rare Words with Subword Units</a><p>See Section 3.2 and Algorithm 1. Can we represent a new word by splitting it into pieces we already know?</p></div></li>
-        <li><span>Paper</span><div><a href="https://cdn.openai.com/better-language-models/language_models_are_unsupervised_multitask_learners.pdf#page=4" target="_blank" rel="noopener noreferrer">Radford et al. (2019) · Language Models are Unsupervised Multitask Learners</a><p>Read Section 2.2 of the GPT-2 report. Our tokenizer stops at uppercase <code>H</code>. Why does starting from all 256 byte values let GPT-2 handle it?</p></div></li>
+        <li><span>Docs</span><div><a href="https://docs.pytorch.org/docs/2.8/data.html#automatic-batching-default" target="_blank" rel="noopener noreferrer">PyTorch · Automatic batching (default)</a><p>Continue to Working with <code>collate_fn</code>. How do two <code>[4]</code> inputs become a <code>[2, 4]</code> batch?</p></div></li>
       </ul>
     </section>
   </aside>
@@ -273,8 +343,9 @@ const tokens = Array.from(original);
 // The eight entries come from this one line. Test inputs never rebuild the table.
 const vocab = [...new Set(tokens)];
 const ids = tokens.map(ch => vocab.indexOf(ch));
-const visible = ch => ch === ' ' ? '␣' : ch;
-let en = location.hash === '#en' || new URLSearchParams(location.search).get('lang') === 'en';
+const visible = ch => ch === ' ' ? '␠' : ch;
+let en=false, dataset=false, masked=false;
+const examples=['hello  world','hello'];
 const t = (zh, english) => en ? english : zh;
 const word = ch => ch === ' ' ? t('空格','space') : ch;
 const pad = n => String(n).padStart(2,'0');
@@ -291,6 +362,8 @@ function icon(name){
   return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9" aria-hidden="true">${icons[name]}</svg>`;
 }
 const blue='#3856cc', ink='#19243c', orange='#e96632', grey='#586781';
+// Both texts from 01_character_tokenizer/vocab_report.json, without EOS.
+const classroom = [[337, 697, 84, 2881, 997], [337, 697, 84, 226, 4741, 579, 22, 23, 16, 21, 26, 34, 22, 28]];
 const pages = [
   {count:3, label:['切分','Split'], title:['空格也算一个 token 吗？','Does a space count as a token?'],
    lead:['看你怎么切。按单词拆，得到两个词。这一课按字符拆，每个字母和空格都占一格。','It depends on the split. We get two words, but here we count every letter and space as a token.']},
@@ -300,13 +373,26 @@ const pages = [
    lead:['把刚才的词表固定下来。照着原句，一个字符查一次表，按顺序记下编号。','Keep the vocabulary fixed. Look up each character in the original text and write down its ID in order.']},
   {count:11, label:['解码','Decode'], title:['只给你数字，能还原原句吗？','Can we recover the sentence from IDs?'],
    lead:['反过来查同一张表。读到 2 就写下 l，读到 4 就敲一次空格。','Read the same table in reverse. Write an l for every 2 and a space for every 4.']},
-  {count:12, label:['做样本','Dataset'], title:['读到 hello，下一格该填什么？','What comes right after hello?'],
-   lead:['分词已经完成。现在用原文出题。每一列只能看上排这一格和它左边的内容，下排是答案。','Tokenization is done. At each position, use the top row up to that column. The bottom row gives the next character.']}
+  {count:6, label:['hello','hello'], title:['两个 l 后面分别是什么？','What comes after each l?'],
+   lead:['把 hello 写成两行。上排去掉最后一个 ID，下排去掉第一个。对齐后，每列都是一道题。','Write hello twice. Drop the last ID above and the first below. Line up the rows to get four questions.']},
+  {count:12, label:['hello world','hello world'], title:['读到 hello，下一格该填什么？','What comes right after hello?'],
+   lead:['沿用同一张词表。每次只读上排到当前格，下排给出原文的下一个字符。','Keep the same vocabulary. Read the top row up to the current column. The bottom row shows the next character.']},
+  {count:4, label:['预分词','Pre-tokenize'], title:['遇到词表里没有的「世」怎么办？','What if the table has no entry for 世?'],
+   lead:['先把生字写成字节，再决定哪些邻居可以合并。每个数字都要单独保留。','Use bytes to represent new characters. Then set boundaries so that each digit stays separate.']},
+  {count:4, label:['手算 BPE','BPE'], title:['合并一次，为什么还要重新数？','Why recount after a merge?'],
+   lead:['只数片段内部的相邻对。这里有两个 hello 和一个 help，并列时先选最早看到的那一对。','Count neighbors inside each piece. We have two copies of hello and one of help. In this exercise the first pair seen wins a tie.']},
+  {count:10, label:['训练 8K','Train 8K'], title:['8,192 个位置怎么分？','What fits in 8,192 slots?'],
+   lead:['在《西遊記》和《爱丽丝梦游仙境》的训练段落里学合并规则，留出同一批段落比较词表。','Learn merges from Journey to the West and Alice’s Adventures in Wonderland. Compare on the same held-out paragraphs.']},
+  {count:4, label:['组批','Batches'], title:['四个预测位置，为什么要取五个 ID？','Why take five IDs for four predictions?'],
+   lead:['用课堂版 8K 分词器重编两篇短文，篇末各加一个 EOS。每次向前走四格，下一行接着上一行的最后一格。','Encode both texts with the 8K tokenizer and append EOS to each. Advance four positions at a time to reuse the last ID of each window.']}
 ];
-const frames = pages.flatMap((item,chapter)=>Array.from({length:item.count},(_,i)=>({chapter,i})));
+// Each part has its own timeline and replay point. Language changes keep the current frame.
+const steps = [[0,1,2,3,6,7,8],[4,5,9]];
+const timelines = steps.map(indices=>indices.flatMap(chapter=>
+  Array.from({length:pages[chapter].count},(_,i)=>({chapter,i}))));
+let frames=timelines[0];
 const first = chapter=>frames.findIndex(f=>f.chapter===chapter);
 let position=0, playing=false, voiceOn=false, timer=0, version=0, settleTimer=0;
-
 
 // SVG sizes follow the width of the player. A phone still gets all 11 columns.
 function scene(chapter,i,animate=true){
@@ -324,7 +410,12 @@ function scene(chapter,i,animate=true){
     return `<rect x="${cx-w/2}" y="${cy-h/2}" width="${w}" height="${h}" rx="${r}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>`;
   }
   function txt(cx,cy,s,font=sm,color=grey,mono=false,weight=550){
-    if(s==='␣'){
+    if(typeof s==='string' && s.startsWith('␠') && s.length>1){
+      // Draw the same open-box space marker as the character exercise on all fonts.
+      const rest=s.slice(1), width=(/[^\x00-\x7f]/.test(rest)?1:.61)*rest.length*font;
+      return txt(cx-width/2,cy,'␠',font*.8,color)+txt(cx+font*.42,cy,rest,font,color,mono,weight);
+    }
+    if(s==='␠'){
       const r=font*.34;
       return path(`M${cx-r} ${cy-r*.25}v${r*.68}h${2*r}v${-r*.68}`,color,Math.max(1.8,font*.105));
     }
@@ -459,52 +550,223 @@ function scene(chapter,i,animate=true){
       detail=t(`查到编号 ${id}，在第 ${i+1} 格写回${ch===' '?'一个空格':' '+ch}。`,`Look up ID ${id} and put ${word(ch)} back in position ${i+1}.`);
       if(i===0)detail=t('现在从数字往回查。0 是 h，把 h 写回去。','Read the table backwards. ID 0 gives us h.');
       if(i===5)detail=t('碰到 4 就敲一次空格。要是连着两个 4 呢？下面可以亲手试。','ID 4 gives one space. What if we see two 4s in a row? Try it below.');
-      if(i===10)detail=t('逐个比对，字母和空格都回到了原位。解码成功。','Every letter and space is back in place. The text matches the original.');
+      if(i===10)detail=t('字母和空格都回到了原位。接下来把 world 换成世界，原来的词表还够用吗？','Every letter and space is back. Replace world with 世界. Will the table still work?');
     }
     if((enc?[0,3,5,6,10]:[0,5,10]).includes(i))spoken=detail;
     duration=spoken?2400:680;
+  }else if(chapter>=6){
+    // Each ribbon gives long pieces more space. The same drawing fits a phone.
+    function ribbon(values,cy,colors=[],maxWidth=590){
+      const span=Math.min(W-8,maxWidth), gap=compact?4:9;
+      const weights=values.map(v=>Math.max(2.3,Array.from(String(v)).length+1));
+      if(chapter===9 || (chapter===8 && i===8))weights.fill(5);
+      const unit=(span-gap*(values.length-1))/weights.reduce((a,b)=>a+b,0);
+      let left=mid-span/2;
+      return values.map((val,k)=>{
+        const width=weights[k]*unit, cx=left+width/2;
+        left+=width+gap;
+        const font=Math.min(compact?18:23,unit*1.32);
+        return tile(cx,cy,String(val),colors[k]||'done',width,compact?34:43,font);
+      }).join('');
+    }
+    const middle=(value,c=ink)=>txt(mid,H/2,value,compact?15:19,c,false,610);
+    if(chapter===6){
+      if(i===0){
+        top=t('把 world 换成世界','Replace world with 世界');
+        art=ribbon(['h','e','l','l','o',' ','世','界'],y1,['','','','','','hint','hot','fade']);
+        art+=middle(t('查 8 项字符表','Look up the 8 characters'));
+        art+=group(ribbon([0,1,2,2,3,4,'?','?'],y2,['','','','','hint','hot','fade']),'appear');
+        bottom=t('第一处查不到的字符是「世」','First missing character · 世');
+        detail=t('现在才给「世」增加编号，模型还没有学过对应的词向量。能不能提前准备一套通用的编号？','A new ID for 世 has no trained embedding. What set of building blocks could we include in advance?');
+      }else if(i===1){
+        top=t('世界 · 2 个字符','世界 · 2 characters');
+        art=ribbon(['世','界'],y1,['hit','hot']);
+        art+=middle('UTF-8');
+        art+=travel(ribbon([228,184,150,231,149,140],y2,['done','done','done','hint','hint','hint']),0,-26);
+        bottom=t('6 个字节 · 取值范围 0 到 255','6 bytes · values from 0 to 255');
+        detail=t('把 256 种字节都放进词表，生字就能表示了。可是两个字要占六格，哪些格可以合并？','All 256 byte values cover unfamiliar text, but two characters now take six slots. Which ones can merge?');
+      }else{
+        top='hello 世界！12+05=17';
+        art=ribbon(['hello','␠世界','！'],y1,['done','hit','done'],430);
+        art+=middle(i===2?'ByteLevel':'Digits  +  ByteLevel');
+        art+=group(i===2?ribbon(['12','+','05','=','17'],y2,['hint','','hot','','hint']):
+          ribbon(['1','2','+','0','5','=','1','7'],y2,['hint','hint','','hot','hot','','hint','hint']),'appear');
+        bottom=i===2?t('05 可以在段内合并','05 can merge within one piece'):t('0 和 5 各自成段','0 and 5 now occupy separate pieces');
+        detail=i===2?t('上排保留了世界前的空格。下排的 05 在同一段，训练时可能合在一起。','The space before 世界 survives. Both digits in 05 belong to one piece, so a merge is possible.'):
+          t('让数字逐位成段，0 和 5 就不能合并了。预分词只划边界，接下来要在 hello 里面数相邻对。','Isolate each digit to prevent that merge. Pre-tokenization sets the boundaries. Now count the pairs inside hello.');
+      }
+    }else if(chapter===7){
+      if(i<3){
+        const head=[['h','e','l','l','o'],['he','l','l','o'],['hel','l','o']][i];
+        const tail=[['h','e','l','p'],['he','l','p'],['hel','p']][i];
+        const colors=i===0?['hint','hint']:i===1?['hot','hint']:['hit'];
+        top=t('上排出现两次 · hello × 2','Two copies · hello × 2');
+        art=group(ribbon(head,y1,colors),'appear');
+        art+=middle(['(h + e) × 3    (e + l) × 3','(he + l) × 3','(hel + l) × 2    (l + o) × 2'][i],i===2?blue:ink);
+        art+=group(ribbon(tail,y2,colors,460),'appear');
+        bottom=t('下排出现一次 · help × 1','One copy · help × 1');
+        detail=[
+          t('先数一遍。h 和 e、e 和 l 都挨着出现了三次。按本例的规则先合并 h 和 e。','Both h + e and e + l appear three times. By our tie rule h and e merge first.'),
+          t('e 现在属于 he，原来的 e 加 l 消失了。重新数，he 后面跟 l 的情况有三次。','The e now belongs to he. The old e + l pair is gone. Count again and he + l occurs three times.'),
+          t('第二次合并得到了 hel。按相同规则继续一轮，你会先合并哪一对？','Round two gives hel. Use the same tie rule to predict the next merge.')
+        ][i];
+      }else{
+        top=t('编码新词 · helmet','Encode a new word · helmet');
+        art=ribbon(['h','e','l','m','e','t'],y1,['hint','hint','hint']);
+        art+=middle('h + e  →  he      he + l  →  hel');
+        art+=travel(ribbon(['hel','m','e','t'],y2,['hit']),0,-28);
+        bottom=t('按训练顺序使用前两条规则','Apply the first two rules in order');
+        detail=t('新词沿用学过的规则。下面可以交换两条规则的先后，看看同一个 abc 会怎么切。','Use the rules already learned. Swap the two rules below and see what happens to abc.');
+      }
+    }else if(chapter===8){
+      if(i===0){
+        top=t('3,087 段训练 · 354 段验证','3,087 train · 354 validation paragraphs');
+        art=ribbon([6,256,7930],y1,['hint','done','hit'],485);
+        art+=middle(t('特殊符号   +   字节   +   合并','Specials   +   bytes   +   merges'));
+        art+=group(ribbon(['8,192'],y2,['hit'],162),'appear');
+        bottom=t('相邻对至少出现 2 次','Minimum pair frequency · 2');
+        detail=t('先去重并留出验证段落，再只用训练段学习合并。8K 是上限，只有足够多的高频对才能填满。','Deduplicate and hold out paragraphs first. Fit only on training text. Reaching the 8K limit takes enough frequent pairs.');
+      }else if(i<=6){
+        // Replay only the saved rules that apply to 世界. Ranks are one-based.
+        const ranks=[0,4,149,839,840,4480];
+        const states=[[166,122,250,169,249,240],[265,250,169,249,240],
+          [265,250,410,240],[1100,410,240],[1100,1101],[4741]];
+        const before=i===1?[228,184,150,231,149,140]:states[i-2];
+        const after=states[i-1], active=before.findIndex((v,k)=>after[k]!==v);
+        const span=values=>Math.min(600,values.length*96);
+        top=i===1?t('世界 · UTF-8 字节值','世界 · UTF-8 byte values'):t('世界 · 合并前的 ID','世界 · IDs before merging');
+        const colors=before.map((v,k)=>i===1?'hint':k===active||k===active+1?'hot':'done');
+        art=ribbon(before,y1,colors,span(before));
+        art+=middle(i===1?t('逐个字节查表','Look up each byte'):
+          t(`第 ${ranks[i-1]} 条`,`Rule ${ranks[i-1]}`)+`    ${before[active]} + ${before[active+1]} → ${after[active]}`);
+        art+=travel(ribbon(after,y2,after.map((v,k)=>k===active||i===1?'hit':'done'),span(after)),0,-20);
+        bottom=i===1?t('每个字节对应的 token ID','One token ID per byte'):t(`剩余 ${after.length} 个 ID`,`Remaining IDs · ${after.length}`);
+        detail=[
+          t('字节值和词表 ID 是两套数字。228 查表得到 166。下面只回放能用在世界上的五条规则。','Byte values and IDs differ. Byte 228 maps to ID 166. Follow the five rules that apply to 世界.'),
+          t('第 4 条规则把前两个字节合成编号 265。它还只是「世」的一部分。','Rule 4 joins the first two bytes as ID 265, still just part of 世.'),
+          t('第 149 条规则合并的是「界」的前两个字节。中间那些不匹配的规则都跳过了。','Rule 149 joins the first two bytes of 界. Skip all the rules in between that do not match.'),
+          t('合入第三个字节，编号 1100 现在能还原出完整的「世」。','Adding the third byte gives ID 1100, which decodes to 世.'),
+          t('编号 1101 对应「界」。现在恰好每个汉字占一格，还能再合并吗？','ID 1101 represents 界. Each character takes one position. Is there another merge?'),
+          t('第 4480 条规则把「世」和「界」合成 4741。前面有 262 个预留位置，编号从零开始。','Rule 4480 joins 世 and 界 as ID 4741. The first 262 entries were reserved and IDs start at zero.')
+        ][i-1];
+      }else if(i===7){
+        top=t('同一批验证文本 · token 数','Same validation text · token count');
+        const span=Math.min(W-112,540), start=mid-span/2-9;
+        [66773,59272,53747].forEach((n,k)=>{
+          const cy=H/2+(k-1)*(compact?52:63), length=span*n/66773;
+          art+=txt(start-25,cy,['4K','8K','16K'][k],sm,ink,true);
+          art+=rect(start+span/2,cy,span,22,5,'#e7edfb');
+          art+=group(rect(start+length/2,cy,length,22,5,k===1?blue:'#92a8ec'),'grow');
+          art+=txt(start+span+33,cy,n.toLocaleString('en-US'),sm,k===1?blue:ink,true);
+        });
+        bottom=t('宽度 256 · 8K 词表占 2,097,152 个参数','8K × 256 = 2,097,152 parameters');
+        detail=t('8K 比 4K 少 7,501 个 token。再换 16K 能少 5,525 个，词向量表也要再翻一倍。','8K saves 7,501 tokens over 4K. Moving to 16K saves another 5,525 but doubles the embedding table again.');
+      }else if(i===8){
+        top=t('课堂版 8K · hello world','Classroom 8K · hello world');
+        art=ribbon(['he','ll','o','␠wor','ld'],y1,['','','','hint','']);
+        art+=middle('11 → 5');
+        art+=group(ribbon([337,697,84,2881,997],y2,['','','','hint','']),'appear');
+        bottom=t('空格和 wor 共用一个 ID','The space and wor share one ID');
+        detail=t('开头的 h 和 e 现在共用编号 337。换了词表，必须重新编码原文。','The h and e now share ID 337. When you change the vocabulary, encode the original text again.');
+      }else{
+        top='hello 世界！12+05=17';
+        art=ribbon(['he','ll','o','␠','世界','！'],y1,['','','','hint','hit','']);
+        art+=middle('世界 → 4741');
+        art+=group(ribbon(['1','2','+','0','5','=','1','7'],y2,['','','','hot','hot']),'appear');
+        bottom=t('14 个 token · 另加 EOS','14 tokens · append EOS separately');
+        detail=t('世界从六个字节合成一个 token，0 和 5 仍然分开。切换到训练样本，看看答案藏在哪儿。','Six bytes for 世界 now fit in one token. The digits in 05 stay separate. Open Next-token dataset to find the targets.');
+      }
+    }else{
+      const a=classroom[0], b=classroom[1], stream=[...a,0,...b,0];
+      const targets=row=>masked?row.map(()=>'?'):row;
+      if(i<2){
+        const start=i*4, win=stream.slice(start,start+5);
+        top=t(`取位置 ${start} 到 ${start+4} · T + 1`,`Positions ${start} to ${start+4} · T + 1`);
+        art=ribbon(win.slice(0,4),y1,i?['hit','hint']:['hit']);
+        art+=middle(masked?t('猜下一格','Predict the next ID'):'X  →  Y');
+        art+=travel(ribbon(targets(win.slice(1)),y2,['hint','hint','hint','hot']),28,0);
+        bottom=t(`第 ${i} 行 · 4 个预测位置`,`Row ${i} · 4 predictions`);
+        detail=masked?t('只看输入行。前面三个目标能从哪几格找到？最后一个目标需要读到哪儿？','Use the input alone. Which three targets can you infer? Where do you find the fourth?'):
+          i?t('从位置 4 的 997 接着读。它预测 EOS，EOS 又预测第二篇开头的 337。EOS 标记篇末，仍参与训练。','Resume at 997 in position 4. It predicts EOS, then EOS predicts 337 at the start of the next text. EOS remains a target.'):
+            t('要预测第 4 个目标 997，必须多读一个 ID。下一行从这个 997 开始，步长是 4。','Read a fifth ID to get the fourth target, 997. The next row starts at that same 997, a stride of four.');
+      }else if(i===2){
+        top='X  ·  [2, 4]';
+        const pitch=Math.min(96,(W-10)/4);
+        for(let row=0;row<2;row++){
+          for(let k=0;k<4;k++){
+            const pos=row*4+k, cx=x(k,4,pitch), y=(compact?43:53)+row*(compact?37:44);
+            art+=tile(cx,y,String(stream[pos]),pos===4?'hit':'done',pitch*.91,compact?28:33,sm+1);
+            art+=tile(cx,H/2+y-9,masked?'?':String(stream[pos+1]),pos===3?'hot':'hint',pitch*.91,compact?28:33,sm+1);
+          }
+        }
+        art=group(art,'appear');
+        bottom='Y  ·  [2, 4]';
+        detail=masked?t('先猜两行各自的最后一个目标。哪一个还会出现在下一行开头？','Predict the last target of each row. Which one starts the next row?'):
+          t('两行叠成一批。第一行的最后一个目标和第二行的第一个输入都来自位置 4。','Stack two rows into a batch. The last target of row one and the first input of row two both come from position 4.');
+      }else{
+        top=t('单独取末尾 · 1、7、EOS','Separate tail example · 1, 7, EOS');
+        art=ribbon([...b.slice(-2),1,1],y1,['done','done','fade','fade']);
+        art+=middle(masked?'X  →  ?':'PAD = 1     EOS = 0');
+        art+=group(ribbon(targets([b[b.length-1],0,-100,-100]),y2,['hint','hot','fade','fade']),'appear');
+        bottom=t('只给两个真实目标计分','Score only the two real targets');
+        detail=masked?t('只剩三个 ID，能给几个位置打分？哪些格子要忽略？','Three IDs remain. How many positions can we score? Which ones must we ignore?'):
+          t('单独演示补齐。目标 28 和 EOS 参与训练，补位目标写成 -100。下一课把输入 ID 换成向量。','This separate example scores 28 and EOS. Targets marked −100 are ignored. Next, turn input IDs into vectors.');
+      }
+    }
+    spoken=detail;
+    duration=5200;
   }else{
-    const shift=i>0, highlight=i>=2?i-2:-1, moving=i===1;
-    // Hold the upper row still. The lower row moves exactly one cell.
-    const center=k=>x(k);
+    const length=chapter===4 ? 5 : tokens.length;
+    const shift=i>0, highlight=i-2, moving=i===1;
+    const pitch=Math.min(80,(W-6)/length);
+    const w=Math.min(60,pitch*.84);
+    const font=Math.min(27,w*.64);
+    const center=k=>x(k,length,pitch);
     const h=compact?54:70;
-    top=t('输入 x · 去掉最后一个字符','Input x · drop the last character');
-    bottom=t('目标 y · 去掉第一个字符','Target y · drop the first character');
+    top=t('输入 x · 去掉最后一个 ID','Input x · drop the last ID');
+    bottom=masked?t('目标 y · 先猜下一个字符','Target y · guess the next token'):
+      t('目标 y · 去掉第一个 ID','Target y · drop the first ID');
     const pair=(n,lower,k)=>{
       const focus=highlight===k;
       const color=lower?orange:blue, cx=center(k), cy=lower?y2:y1;
-      const omit=!shift&&(lower?n===0:n===10);
-      const muted=highlight!==-1&&!focus&&(lower||k>highlight);
+      const omit=!shift&&(lower?n===0:n===length-1);
+      const muted=highlight>=0&&!focus&&(lower||k>highlight);
       const fill=omit?'#f4f5f6':focus?color:muted?'#f8f9fb':lower?warm:'#edf2ff';
       const fg=omit||muted?'#8791a5':focus?'white':lower?'#b34d23':blue;
-      let tileBody=rect(cx,cy,size,h,Math.min(8,size*.24),fill,focus?color:muted||omit?'#dfe4ed':lower?'#f6c2a4':'#becbf8')+
-        txt(cx,cy-h*.215,visible(tokens[n]),fs*.92,fg,true)+txt(cx,cy+h*.225,ids[n],Math.max(12,fs*.73),fg,true);
-      if(omit)tileBody+=path(`M${cx-size*.45} ${cy+h*.43}l${size*.9} ${-h*.86}`,orange,2.6);
+      const cover=masked && (lower || (highlight>=0&&k>highlight));
+      let tileBody=rect(cx,cy,w,h,Math.min(8,w*.24),fill,focus?color:muted||omit?'#dfe4ed':lower?'#f6c2a4':'#becbf8');
+      tileBody+=cover?txt(cx,cy,lower?'?':'·',font,fg,true):
+        txt(cx,cy-h*.215,visible(tokens[n]),font*.92,fg,true)+txt(cx,cy+h*.225,ids[n],Math.max(12,font*.73),fg,true);
+      if(omit)tileBody+=path(`M${cx-w*.45} ${cy+h*.43}l${w*.9} ${-h*.86}`,orange,2.6);
       return tileBody;
     };
     let output='';
-    for(let k=0;k<(shift?10:11);k++){
+    for(let k=0;k<length-Number(shift);k++){
       art+=pair(k,false,k);
-      output+=pair(k+(shift?1:0),true,k);
+      output+=pair(k+Number(shift),true,k);
       if(shift){
         const c=k===highlight?orange:'#b1bdce', a=y1+h/2+7, b=y2-h/2-7;
         art+=path(`M${center(k)} ${a}V${b}m-4 -5l4 5l4 -5`,c,k===highlight?2.8:1.5);
       }
     }
-    art+=moving?group(output,'moveLeft',`--distance:${gap}px`):output;
+    art+=moving?group(output,'moveLeft',`--distance:${pitch}px`):output;
     if(!shift){
-      art+=txt(mid,H/2,t('先把原句抄成两行','Make two copies of the sentence'),sm);
-      detail=t('上面划掉 d，因为它后面没有字符。下面划掉 h，因为它前面没有输入。','Cross out d on top because nothing follows it. Cross out h below because nothing precedes it.');
+      art+=txt(mid,H/2,t('先把原句抄成两行','Copy the text into two rows'),sm);
+      detail=t(`上排划掉末尾的 ${tokens[length-1]}，下排划掉开头的 h。剩下的两行各有 ${length-1} 个 ID。`,
+        `Cross out the final ${tokens[length-1]} above and the initial h below. Each row keeps ${length-1} IDs.`);
     }else if(moving){
-      detail=t('把下面一行往左移一格。现在每一列的下方，都是原文的下一个字符。','Slide the bottom row one place left. Each target now sits below the character before it.');
+      detail=t('目标行左移一格。每个输入的正下方就是它要预测的字符。','Slide the bottom row one place left. Each input now sits above its target.');
     }else{
       const prefix=tokens.slice(0,highlight+1).map(visible).join('');
       const next=word(tokens[highlight+1]);
-      detail=t(`读到 ${prefix}，下一个是${next==='空格'?'空格':' '+next}，目标 ID 是 ${ids[highlight+1]}。`,`After ${prefix}, the next character is ${next==='space'?'a space':next}. Target ID ${ids[highlight+1]}.`);
+      detail=t(`读到 ${prefix}，下一个是${next==='空格'?'空格':' '+next}，目标 ID 是 ${ids[highlight+1]}。`,
+        `After ${prefix}, the next character is ${next==='space'?'a space':next}. Target ID ${ids[highlight+1]}.`);
+      if(highlight===3)detail=t('hel 后面是 l，hell 后面是 o。最后一个输入都是 2，目标却分别是 2 和 3。','After hel comes l. After hell comes o. The same input ID 2 has targets 2 and 3.');
       if(highlight===4)detail=t('读到 hello，答案是空格，编号 4。再往后才是 w。','Right after hello comes a space, ID 4. The w comes one step later.');
-      if(highlight===9)detail=t('最后要猜的是 d。整句做成 1 条样本，共 10 个预测位置。图里给的是原文答案。','The last target is d. One example, ten prediction positions. All targets come from the text.');
+      if(highlight===9)detail=t('最后要猜的是 d，整句有 10 个预测位置。如果换成两篇短文，怎么标出篇末？','The last target is d, making ten predictions. How do we mark the end of each of two texts?');
+      if(masked)detail=t(`读到 ${prefix}，下一格的字符和 ID 是什么？`,`After ${prefix}, which character and ID come next?`);
     }
-    duration=i<2||i===11?4300:[4,5,6].includes(i)?2850:1250;
+    duration=i<2||i===length?4100:[4,5,6].includes(i)?3000:1350;
     if([0,1,4,5,6,11].includes(i))spoken=detail;
   }
   art+=txt(mid,compact?12:15,top,sm,grey,false,550);
@@ -541,13 +803,24 @@ function testText(){
     msg.textContent=t(`第 ${bad+1} 格的「${unknown}」在词表里找不到，编码停在这里。${tip}`,`Character ${bad+1} (“${unknown}”) is missing from the vocabulary. Encoding stopped. ${tip}`);
     return;
   }
+  if(dataset){
+    if(chars.length<2){
+      msg.textContent=t('至少需要两个字符才能出一道题。','You need at least two characters for one prediction.');
+      return;
+    }
+    const show=row=>row.map(visible).join('')+'    ['+row.map(c=>vocab.indexOf(c)).join(', ')+']';
+    line(t('输入 x','Input x'),show(chars.slice(0,-1)));
+    line(t('目标 y','Target y'),masked?t('已隐藏','Hidden'):show(chars.slice(1)));
+    msg.textContent=t(`1 条样本，${chars.length-1} 个预测位置。`,`One example with ${chars.length-1} prediction ${chars.length===2?'position':'positions'}.`);
+    return;
+  }
   const decoded=values.map(id=>vocab[id]).join('');
   line(t('编码','IDs'),`[${values.join(', ')}]`);
   line(t('还原','Text'),JSON.stringify(decoded));
   line(t('看空格','Spaces'),chars.map(visible).join('')||'""');
   if(!chars.length)msg.textContent=t('空字符串编码成空列表，再解码，得到的还是空字符串。词表仍有 8 项。','The empty string becomes an empty list and back. The vocabulary still has 8 entries.');
   else if(decoded==='hello  world')msg.textContent=t('两个空格，两个 4。现在是 12 个 token，词表还是 8 项，多出的空格沿用原来的编号。','Two spaces, two 4s. There are now 12 tokens but still 8 vocabulary entries. The extra space reuses its ID.');
-  else msg.textContent=t(`共 ${chars.length} 个 token，词表仍有 8 项。能从这段文字里取出 ${chars.length-1} 个预测位置。`,`Token count: ${chars.length}. The vocabulary still has 8 entries. Next-character positions: ${chars.length-1}.`);
+  else msg.textContent=t(`共 ${chars.length} 个 token，词表仍有 8 项。`,`Token count: ${chars.length}. The vocabulary still has 8 entries.`);
 }
 function label(id,name){
   const el=$(id);
@@ -597,7 +870,7 @@ function schedule(duration,spoken){
   if(!voiceOn||!spoken)return;
   const voice=localVoice();
   if(!voice){voiceUnavailable();return}
-  const clip=new SpeechSynthesisUtterance(spoken.replaceAll('␣',t('空格',' space ')).replaceAll(' ID ', ' I D '));
+  const clip=new SpeechSynthesisUtterance(spoken.replaceAll('␠',t('空格',' space ')).replaceAll(' ID ', ' I D '));
   clip.voice=voice;
   clip.lang=voice.lang;
   clip.rate=Math.min(1.4,speed);
@@ -612,13 +885,75 @@ function schedule(duration,spoken){
   };
   speechSynthesis.speak(clip);
 }
+function tryLesson(chapter){
+  // Fixed classroom measurements, separate from the editable character lab.
+  const choices=$('compareOptions'), result=$('compareResult');
+  choices.replaceChildren();
+  const demo={
+    6:[t('预分词会改变哪些边界？','Which boundaries change?'),
+       t('只看原句末尾的算式。单独切数字时，前导零仍然保留。','Compare the final expression. Splitting digits keeps the leading zero.'),
+       [['ByteLevel','12  ·  +  ·  05  ·  =  ·  17'],['Digits + ByteLevel','1  ·  2  ·  +  ·  0  ·  5  ·  =  ·  1  ·  7']]],
+    7:[t('同一个 abc，先合哪一对？','Which pair merges first in abc?'),
+       t('试着只换合并顺序。即使词表都含有 ab 和 bc，最后的切法也可能不同。','Keep ab and bc in the vocabulary. Reverse only the merge order and compare the splits.'),
+       [['bc → ab','a  ·  bc'],['ab → bc','ab  ·  c']]],
+    8:[t('词表多大合适？','How large should the vocabulary be?'),
+       t('课堂实测。比较相同的 354 段验证文本，以及一张宽度为 256 的词嵌入表。','Classroom measurements on the same 354 validation paragraphs, with one embedding table of width 256.'),
+       [[4,66773],[8,59272],[16,53747]].map(([k,n])=>[k+'K',n.toLocaleString('en-US')+' tokens   ·   '+(k*1024*256).toLocaleString('en-US')+t(' 个参数',' parameters')])],
+    9:[t('换个步长，会漏掉什么？','What happens if the stride changes?'),
+       t('T = 4。比较第二行从哪里开始，检查两篇短文交界处还能不能学到篇末。','T = 4. Compare where row two starts. Can the model still learn to predict the end of the first text?'),
+       [4,5].map(step=>[t('步长 ','Stride ')+step,
+          masked?t('先猜，再点「显示目标」核对。','Predict first, then select Show targets.'):
+          step===4?t('从 997 开始，保留 997 → EOS。','Start at 997 and keep 997 → EOS.'):
+                   t('从 EOS 开始，漏掉 997 → EOS。','Start at EOS and skip 997 → EOS.')])]
+  }[chapter];
+  $('compareTitle').textContent=demo[0];
+  $('compareHint').textContent=demo[1];
+  for(const [name,value] of demo[2]){
+    const button=document.createElement('button');
+    button.textContent=name;
+    button.onclick=()=>{
+      for(const other of choices.children)other.setAttribute('aria-pressed',String(button===other));
+      result.textContent=value;
+    };
+    choices.append(button);
+  }
+  choices.children[chapter===8||chapter===6?1:0].onclick();
+}
+function setExample(chapter,changeSample){
+  const advanced=chapter>=6;
+  $('charNotes').hidden=$('charLab').hidden=advanced;
+  $('compare').hidden=!advanced;
+  if(advanced){
+    $('title').innerHTML=dataset?t('把两篇短文排成 <em>一批</em>','Build a <em>batch</em>'):
+      t('从字节到 <em>8K</em> 词表','From bytes to <em>8K</em>');
+    $('intro').textContent=dataset?t('第一篇有 5 个 token，第二篇有 14 个。再加两个 EOS，合起来有多少个预测位置？','The texts have 5 and 14 tokens. Add two EOS markers. How many targets does that give us?'):
+      t('换成 hello 世界，原来的 8 个字符就不够用了。怎样保留所有文字，又让序列短一点？','The eight characters cannot cover hello 世界. How do we keep every character and shorten the sequence?');
+    tryLesson(chapter);
+    return;
+  }
+  const full=chapter===5;
+  const sample=dataset&&!full?'hello':original;
+  const title=`<em>${sample}<svg viewBox="0 0 220 12" preserveAspectRatio="none" aria-hidden="true"><path d="M3 9 Q104 -2 217 6 Q151 4 78 10" stroke="#ffa56b" fill="none" stroke-linecap="round" stroke-width="3"/></svg></em>`;
+  $('title').innerHTML=full?t(`用 ${title} 出十道题`,`Ten targets from ${title}`):
+    dataset?t(`用 ${title} 出四道题`,`Four targets from ${title}`):
+    t(`把 ${title} 变成数字`,`Turn ${title} into IDs`);
+  $('intro').textContent=full?t('原句有 11 个字符，为什么输入和目标各有 10 个位置？','The text has 11 characters. Why do the input and target each have 10 positions?'):
+    dataset?t('两个 l 共用编号 2，为什么要预测的下一个字符却不同？','Both l’s share ID 2. Why do they have different targets?'):
+    t('一句话有 11 个字符，为什么只需要 8 个编号？我们从第一个字母开始。','Eleven characters, only eight different IDs. Where did the other three go?');
+  if(changeSample && dataset && ['hello',original].includes($('custom').value)){
+    $('custom').value=sample;
+    testText();
+  }
+}
 function go(target,run=false,animate=true){
   stop();
   playing=run;
+  const previous=frames[position]?.chapter;
   position=Math.max(0,Math.min(frames.length-1,target));
   const {chapter,i}=frames[position], page=pages[chapter];
+  if(previous!==chapter||!animate)setExample(chapter,previous!==chapter);
   [...$('chapters').children].forEach((button,j)=>{
-    if(chapter===j)button.setAttribute('aria-current','step');
+    if(chapter===steps[Number(dataset)][j])button.setAttribute('aria-current','step');
     else button.removeAttribute('aria-current');
   });
   $('question').textContent=t(...page.title);
@@ -633,34 +968,43 @@ function toggle(){
 }
 function translate(){
   document.documentElement.lang=t('zh-CN','en');
-  document.title=t('把 hello world 变成数字','Turn hello world into numbers')+' · NanoGPT-Muyan';
+  const part1=t('从字符到 8K 词表','Characters to 8K'), part2=t('训练样本','Next-token dataset');
+  document.title=(dataset?part2:part1)+' · NanoGPT-Muyan';
+  $('topic').textContent=t('第 1 课','Lesson 1');
   $('lang').textContent=t('English','中文');
   $('lang').lang=t('en','zh-CN');
-  const hello=`<em>hello world<svg viewBox="0 0 220 12" preserveAspectRatio="none" aria-hidden="true"><path d="M3 9 Q104 -2 217 6 Q151 4 78 10" stroke="#ffa56b" fill="none" stroke-linecap="round" stroke-width="3"/></svg></em>`;
-  $('title').innerHTML=t(`把 ${hello} 变成数字`,`Turn ${hello} into IDs`);
-  $('intro').textContent=t('一句话有 11 个字符，为什么只需要 8 个编号？我们从第一个字母开始。','Eleven characters, only eight different IDs. Where did the other three go?');
+  [part1,part2].forEach((name,j)=>{
+    const button=$(j?'part2':'part1');
+    button.innerHTML=`<i>${pad(j+1)}</i> ${name}`;
+    if(j===Number(dataset))button.setAttribute('aria-current','step');
+    else button.removeAttribute('aria-current');
+  });
+  $('reading-tokenizer').hidden=dataset;
+  $('reading-dataset').hidden=!dataset;
   $('chapters').replaceChildren();
-  pages.forEach((p,j)=>{
+  steps[Number(dataset)].forEach(j=>{
     const button=document.createElement('button');
-    button.innerHTML=`<i>${pad(j+1)}</i>${t(...p.label)}`;
+    button.textContent=t(...pages[j].label);
     button.onclick=()=>go(first(j),playing);
     $('chapters').append(button);
   });
-  $('dataTitle').innerHTML=t('用的哪份数据？<span>Dataset</span>','Where does the data come from?');
-  $('source').innerHTML=t('我们自己写了一句 <code>hello world</code>，整份语料就这一行。它能做成 1 条训练样本，里面有 10 个位置可以练习猜下一个字符。这里没下载数据集，也没训练模型。','We typed <code>hello world</code>. That one line is the entire corpus. It gives one training example with ten positions for next-character prediction. No dataset download or model training is involved.');
+  $('mask').hidden=!dataset;
+  maskLabel();
+  $('dataTitle').textContent=dataset?t('答案从哪里来？','Where do targets come from?'):t('这节课用什么数据？','What text do we use?');
+  $('source').innerHTML=dataset?
+    t('用原文的下一个字符做答案。试着在目标行左移后按暂停，隐藏目标，再用方向键逐格猜一遍。','The next character supplies the answer. Pause after the rows shift, hide the targets and step through your guesses with the arrow keys.'):
+    t('先用一句 <code>hello world</code> 建字符表。试试在下面输入 <code>world</code>。即使换了开头，w 的编号也不会变。','Build one vocabulary from <code>hello world</code>. Try <code>world</code> below. Even at the start, w keeps the same ID.');
   $('vocabTitle').innerHTML=t('词表从哪来？<span>Vocab</span>','Where does the vocabulary come from?');
-  $('rule').textContent=t('按字符第一次出现的顺序编号。上面是字符，下面是 ID。␣ 表示一个空格。','IDs follow the order of first appearance. Each character sits above its ID. The ␣ symbol marks one space.');
+  $('rule').textContent=t('按字符第一次出现的顺序编号。上面是字符，下面是 ID。␠ 表示一个空格。','IDs follow the order of first appearance. Each character sits above its ID. The ␠ symbol marks one space.');
   $('dict').innerHTML=vocab.map((ch,k)=>`<div class="${ch===' '?'space':''}"><span>${visible(ch)}</span><small>${k}</small></div>`).join('');
-  $('tryTitle').textContent=t('多敲一个空格，会多一个编号吗？','Does an extra space need a new ID?');
-  $('tryHint').textContent=t('沿用上面这 8 个编号。试试删掉一个空格，或者把 h 改成大写。','Keep the same eight IDs. Delete one of the spaces, or change h to an uppercase H.');
+  $('tryTitle').textContent=dataset?t('换一句话，能出几道题？','How many targets can you make?'):t('多敲一个空格，会多一个编号吗？','Does an extra space need a new ID?');
+  $('tryHint').textContent=dataset?t('输入几个词表里的字符，看看输入和目标怎样错开一位。','Use the characters above and compare the two rows one position apart.'):
+    t('沿用这 8 个编号。试试删掉一个空格，或者把 h 改成大写。','Keep the same eight IDs. Delete one of the spaces, or change h to an uppercase H.');
   $('presets').replaceChildren();
-  [
-    [t('原句','Original'),original],
-    [t('两个空格','Two spaces'),'hello  world'],
-    ['world','world'],
-    [t('大写 H','Uppercase H'),'Hello world'],
-    [t('清空','Clear'),'']
-  ].forEach(([name,s])=>{
+  const tests=dataset?[['hello','hello'],[original,original],['lol','lol'],['l','l']]:
+    [[t('原句','Original'),original],[t('两个空格','Two spaces'),'hello  world'],['world','world'],[t('大写 H','Uppercase H'),'Hello world']];
+  tests.push([t('清空','Clear'),'']);
+  tests.forEach(([name,s])=>{
     const button=document.createElement('button');
     button.textContent=name;
     button.onclick=()=>{$('custom').value=s;testText()};
@@ -668,7 +1012,8 @@ function translate(){
   });
   $('keys').textContent=t('空格键 播放 / 暂停　 ← → 前后一步','Space to play or pause · ← → to step');
   ['prev','next','replay'].forEach(id=>$(id).innerHTML=icon(id));
-  label('chapters',t('选择章节','Choose a chapter'));
+  label('parts',t('选择练习','Choose an exercise'));
+  label('chapters',dataset?t('选择示例','Choose an example'):t('分词步骤','Tokenizer steps'));
   label('scrub',t('动画进度','Animation progress'));
   label('speed',t('播放速度','Playback speed'));
   label('prev',t('上一步','Previous frame'));
@@ -678,7 +1023,40 @@ function translate(){
   $('notice').textContent='';
   testText();
 }
-$('scrub').max=frames.length-1;
+function maskLabel(){
+  $('mask').textContent=masked?t('显示目标','Show targets'):t('隐藏目标','Hide targets');
+  $('mask').setAttribute('aria-pressed',String(masked));
+}
+function route(){
+  examples[Number(dataset)]=$('custom').value;
+  const hash=location.hash.slice(1);
+  const part=hash==='dataset'||hash==='dataset-en';
+  const changed=part!==dataset;
+  const run=playing&&!changed;
+  stop();
+  dataset=part;
+  en=hash==='en'||hash.endsWith('-en')||(!hash && new URLSearchParams(location.search).get('lang')==='en');
+  if(changed){masked=false; position=0;}
+  frames=timelines[Number(dataset)];
+  $('custom').value=examples[Number(dataset)];
+  $('scrub').max=frames.length-1;
+  translate();
+  if(voiceOn&&!localVoice())voiceUnavailable();
+  go(position,run,false);
+}
+function setPart(part,english){
+  location.hash=(part?'dataset':'tokenizer')+(english?'-en':'');
+}
+$('part1').onclick=()=>setPart(false,en);
+$('part2').onclick=()=>setPart(true,en);
+$('lang').onclick=()=>setPart(dataset,!en);
+window.addEventListener('hashchange',route);
+$('mask').onclick=()=>{
+  masked=!masked;
+  maskLabel();
+  testText();
+  go(position,false,false);
+};
 $('scrub').oninput=e=>go(Number(e.target.value),false,false);
 $('play').onclick=toggle;
 $('prev').onclick=()=>go(position-1);
@@ -692,13 +1070,6 @@ $('voice').onclick=()=>{
   $('notice').textContent='';
   voiceOn=!voiceOn;
   go(position===frames.length-1 && voiceOn?0:position,run||voiceOn,false);
-};
-$('lang').onclick=()=>{
-  const run=playing;
-  stop();en=!en;
-  translate();
-  if(voiceOn&&!localVoice())voiceUnavailable();
-  go(position,run,false);
 };
 $('custom').oninput=testText;
 document.addEventListener('keydown',e=>{
@@ -714,8 +1085,7 @@ new ResizeObserver(()=>{
   if(lastWidth && w!==lastWidth)scene(frames[position].chapter,frames[position].i,false);
   lastWidth=w;
 }).observe($('diagram'));
-translate();
-go(0);
+route();
 </script>
 </body>
 </html>
