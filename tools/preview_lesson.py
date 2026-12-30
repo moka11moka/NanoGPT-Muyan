@@ -1,21 +1,24 @@
-"""Preview the first lesson without executing any notebook cells.
+"""Preview the course without executing any notebook cells.
 
 From the repository root, run
     python3 -m pip install 'markdown-it-py>=3,<5' 'Pygments>=2.15,<3'
     python3 tools/preview_lesson.py --serve
 
 Omit --serve to create an offline outputs/lesson-preview.html snapshot.
+Use --build-site DIR for a self-contained GitHub Pages directory.
 External references and Colab still use the network.
 """
 
 import argparse
+import hashlib
 import json
 import re
+import shutil
 from functools import lru_cache
 from html import escape
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import unquote, urlsplit
+from urllib.parse import quote, unquote, urlsplit
 
 from markdown_it import MarkdownIt
 from pygments import highlight
@@ -27,11 +30,105 @@ ROOT = Path(__file__).resolve().parents[1]
 LESSON = ROOT / "01_transformer/01_tokenizer_and_dataset"
 OUTPUT = ROOT / "outputs/lesson-preview.html"
 ANIMATION = ROOT / "visualizations/tokenizer.html"
-PAGES = {}
-for folder, part in [("01_character_tokenizer", "tokenizer"), ("02_next_token_dataset", "dataset")]:
-    for suffix, lang in [("", "zh"), (".en", "en")]:
-        for view, filename in [("readme", f"README{suffix}.md"), ("notebook", f"{part}{suffix}.ipynb")]:
-            PAGES[LESSON / folder / filename] = f"{part}-{view}-{lang}"
+TEMPLATE = Path(__file__).with_name("preview.html")
+ILLUSTRATION = ROOT / "visualizations/tokenizer-preview.svg"
+REPOSITORY = "https://github.com/moka11moka/NanoGPT-Muyan"
+EXTRAS = {ROOT / name for name in ("data", "training", "visualizations")}
+# Both sections use the same HTML. Keep the original preview deep links.
+PARTS = {
+    LESSON / "01_character_tokenizer": "tokenizer",
+    LESSON / "02_next_token_dataset": "dataset",
+}
+RESOURCES = {
+    "/" + path.relative_to(ROOT).as_posix(): path
+    for path in (
+        ILLUSTRATION,
+        LESSON / "01_character_tokenizer/tokenizer.json",
+        LESSON / "01_character_tokenizer/vocab_report.json",
+        LESSON / "01_character_tokenizer/tokenizer.py",
+        LESSON / "02_next_token_dataset/dataset.py",
+    )
+}
+
+
+def course_files(folder=ROOT):
+    """Only descend into numbered lessons. Never crawl data, runs or hidden directories."""
+    for path in sorted(folder.iterdir()):
+        if path.name.startswith(".") or path.is_symlink():
+            continue
+        if path.is_dir():
+            if folder not in EXTRAS and (re.match(r"^\d+_", path.name) or path in EXTRAS):
+                yield from course_files(path)
+        elif path.is_file() and (
+            path.name in {"README.md", "README.en.md", "LEARNING_PATH.md", "LEARNING_PATH.en.md"}
+            or (path.suffix == ".ipynb" and folder != ROOT and folder not in EXTRAS)
+        ):
+            yield path
+
+
+def animation_available():
+    return ANIMATION.is_file() and ANIMATION.resolve() == ANIMATION
+
+
+def catalog(files):
+    folders, routes = {}, {}
+    for path in files:
+        directory = path.parent
+        relative = directory.relative_to(ROOT)
+        folder = folders.setdefault(relative.as_posix(), {"titles": {}, "pages": []})
+        lang = "en" if path.stem.endswith(".en") else "zh"
+        name = path.stem.removesuffix(".en")
+        part = PARTS.get(directory, "~".join(relative.parts) or "home")
+        if path.suffix == ".ipynb":
+            kind = "notebook"
+        elif name == "LEARNING_PATH":
+            kind = "guide"
+        else:
+            kind = "readme"
+            with path.open(encoding="utf-8") as stream:
+                title = stream.readline().lstrip("# ").strip()
+            folder["titles"][lang] = title or directory.name
+
+        tab = kind if kind != "notebook" or name == part else f"notebook-{name}"
+        route = f"{part}-{tab}-{lang}"
+        routes[path] = route
+        folder["pages"].append(dict(route=route, kind=kind, lang=lang, path=path.relative_to(ROOT).as_posix()))
+        if kind == "readme" and directory in PARTS and animation_available():
+            folder["pages"].append(dict(route=f"{part}-animation-{lang}", kind="animation",
+                                        lang=lang, path="visualizations/tokenizer.html",
+                                        fragment=part + ("-en" if lang == "en" else "")))
+    return folders, routes
+
+
+def local_link(url, path, routes, site):
+    """Return an in-preview URL, an allowed resource, or None for a missing document."""
+    default = "tokenizer-en" if ".en." in path.name else "tokenizer"
+    if url.netloc == "moka11moka.github.io" and url.path == "/NanoGPT-Muyan/":
+        if url.fragment in routes.values():
+            return "#" + url.fragment
+        target = ANIMATION
+    elif url.scheme or url.netloc:
+        return url.geturl()
+    else:
+        target = (path.parent / unquote(url.path)).resolve() if url.path else path
+        if site and target == ANIMATION:
+            # The relative HTML links describe GitHub's Download raw file action.
+            return f"{REPOSITORY}/blob/main/visualizations/tokenizer.html"
+    if target == ANIMATION and animation_available():
+        section, sep, anchor = (url.fragment or default).partition("/")
+        part = section.removesuffix("-en")
+        lang = "en" if section.endswith("-en") else "zh"
+        if f"{part}-readme-{lang}" in routes.values() and part in PARTS.values():
+            return f"#{part}-animation-{lang}{sep}{anchor}"
+    if target in routes:
+        return "#" + quote(routes[target]) + ("/" + url.fragment if url.fragment else "")
+    if target.suffix == ".py" and target.is_file() and (
+        target.parent == ROOT / "training" or (site and target in RESOURCES.values())
+    ):
+        return f"{REPOSITORY}/blob/main/" + quote(target.relative_to(ROOT).as_posix())
+    if target in RESOURCES.values() and target.is_file():
+        return ("./" if site else "../") + target.relative_to(ROOT).as_posix()
+    return None
 
 
 def python_code(code, *_):
@@ -45,7 +142,7 @@ def highlight_fence(code, language, *_):
 MD = MarkdownIt("commonmark", {"highlight": highlight_fence}).enable("table")
 
 
-def markdown(text, path):
+def markdown(text, path, routes, site):
     """Keep local lesson links in the preview and rebase other local files."""
     tokens = MD.parse(text)
     for block in tokens:
@@ -60,19 +157,16 @@ def markdown(text, path):
                 continue
             attr = "href" if token.type == "link_open" else "src"
             url = urlsplit(token.attrGet(attr))
-            if url.netloc == "moka11moka.github.io" and url.path == "/NanoGPT-Muyan/":
-                # Open the version under review, even before Pages is updated.
-                token.attrSet(attr, "../visualizations/tokenizer.html#" + url.fragment)
-            if not url.scheme and not url.netloc and url.path:
-                target = (path.parent / unquote(url.path)).resolve()
-                if target in PAGES:
-                    token.attrSet(attr, "#" + PAGES[target])
-                    continue
-                if not target.is_file():
-                    raise FileNotFoundError(f"Broken link in {path.name} → {url.path}")
-                href = "../" + target.relative_to(ROOT).as_posix()
-                token.attrSet(attr, href + ("#" + url.fragment if url.fragment else ""))
-            if token.type == "link_open":
+            href = local_link(url, path, routes, site)
+            if href is None:
+                if site:
+                    raise ValueError(f"{path.relative_to(ROOT)}: unresolved link {url.geturl()}")
+                token.attrs.pop(attr, None)
+                token.attrSet("class", "missing")
+                token.attrSet("title", "未找到本地预览文件 · " + url.path)
+                continue
+            token.attrSet(attr, href)
+            if token.type == "link_open" and not href.startswith("#"):
                 token.attrSet("target", "_blank")
                 token.attrSet("rel", "noopener noreferrer")
                 if url.hostname == "colab.research.google.com":
@@ -80,16 +174,16 @@ def markdown(text, path):
     return MD.renderer.render(tokens, MD.options, {})
 
 
-def render(path):
+def render(path, routes, site):
     source = path.read_text(encoding="utf-8")
     if path.suffix == ".md":
-        return markdown(source, path)
+        return markdown(source, path, routes, site)
 
     cells = []
     for cell in json.loads(source)["cells"]:
         text = "".join(cell["source"])
         if cell["cell_type"] == "markdown":
-            cells.append(markdown(text, path))
+            cells.append(markdown(text, path, routes, site))
         elif cell["cell_type"] == "code":
             placeholder = "Practice cell" if ".en." in path.name else "空白练习格"
             code = python_code(text) if text.strip() else f'<span class="empty">{placeholder}</span>'
@@ -97,132 +191,47 @@ def render(path):
     return "\n".join(cells)
 
 
-PAGE = """<!doctype html>
-<html lang="zh-CN">
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' data:">
-<title>NanoGPT-Muyan · 本地预览</title>
-<style>
-*{box-sizing:border-box}
-body{margin:0;background:#fff;color:#202420;font:16px/1.75 system-ui,"PingFang SC","Microsoft YaHei",sans-serif}
-a{color:#18589c;text-underline-offset:3px;text-decoration-thickness:1px}
-a:hover{color:#aa4029}
-header{position:sticky;top:0;background:#fff;border-bottom:1px solid #dededb;z-index:1}
-nav,main{max-width:880px;margin:auto;padding:0 28px}
-nav{display:flex;align-items:center;flex-wrap:wrap;gap:6px 20px;font-size:14px}
-nav a{text-decoration:none;color:#555b5a}
-select{border:0;background:white;font:inherit;font-weight:600;color:#202420;padding:10px 0;cursor:pointer;max-width:100%}
-.tabs{display:flex;gap:16px;margin-right:auto}
-.tabs a{padding:14px 0;border-bottom:2px solid transparent}
-.tabs [aria-current=page]{color:#aa4029;border-color:currentColor}
-#animation{color:#aa4029;font-weight:600}
-aside{font-size:13px;color:#646966;margin:22px 0 12px}
-article{padding-bottom:56px;overflow-wrap:anywhere}
-h1,h2,h3{font-weight:620;line-height:1.4;letter-spacing:-.02em}
-h1,h2{border-bottom:1px solid #e6e8ea;padding-bottom:.32em}
-h1{font-size:clamp(24px,4vw,32px);margin:0 0 18px}
-h2{font-size:1.45em;margin:1.35em 0 .7em}
-h3{font-size:1.19em}
-p,ul,ol,table,pre,details{margin:0 0 16px}
-ul,ol{padding-left:1.5em}
-li+li{margin-top:.38em}
-blockquote{margin:1em 0;border-left:3px solid #d1d9e0;padding-left:1em;color:#515b66}
-summary{cursor:pointer;font-weight:550}
-details[open] summary{margin-bottom:10px}
-.remote:after{content:"（远端 main）";font-size:.83em;font-weight:400;color:#6a6e73}
-article[lang=en] .remote:after{content:" (remote main)"}
-table{display:block;overflow-x:auto;border-collapse:collapse;font-size:.95em}
-th,td{border:1px solid #d5dce1;text-align:left;padding:6px 12px;min-width:3em}
-tr:nth-child(even){background:#f7f8fa}
-code,samp{font:.9em/1.6 ui-monospace,SFMono-Regular,Consolas,monospace}
-code{background:#eff1f3;padding:.14em .32em;border-radius:4px}
-pre{padding:14px 16px;background:#f6f8fa;border-radius:5px;overflow:auto;line-height:1.45}
-pre code{padding:0;border:0;background:none;white-space:pre}
-.cell{display:grid;grid-template-columns:62px minmax(0,1fr);margin:14px 0 22px}
-.cell samp{color:#666d76;padding-top:14px;font-size:13px}
-.cell pre{margin:0;border:1px solid #dfe2e6;border-radius:3px}
-.empty{color:#6a7077;font-style:italic}
-.k,.kn,.kd,.ow{color:#a02d25}
-.s,.s1,.s2,.sa,.se,.si,.sd{color:#164880}
-.nf,.nc,.nb{color:#69399c}
-.mi,.kc,.mf{color:#075f93}
-.c,.c1{color:#667064;font-style:italic}
-@media(max-width:650px){
- nav,main{padding:0 16px}
- nav{gap:0 12px;font-size:13px}
- select{width:100%;padding-bottom:0}
- .tabs{gap:12px}
- .tabs a{padding:10px 0}
- .cell{display:block}
- .cell samp{display:block;padding:0 0 4px}
- th,td{padding:5px 8px}
-}
-</style>
-<header>
-<nav aria-label="本地预览">
-<select id="lesson" aria-label="选择小节">
-<option value="tokenizer">01　从字符到 8K 词表</option>
-<option value="dataset">02　构造训练样本</option>
-</select>
-<div class="tabs"><a id="readme">README</a><a id="notebook">Notebook</a></div>
-<a id="language" aria-label="切换语言"></a>
-<a id="animation" target="_blank" rel="noopener">打开动画 ↗</a>
-</nav>
-</header>
-<main>
-<aside id="notice"></aside>
-<!--pages-->
-</main>
-<script>
-const byId = id => document.getElementById(id);
-function showPage(){
-  const page = byId(location.hash.slice(1));
-  const current = page?.matches("article") ? page : byId("tokenizer-readme-zh");
-  const [part, view, lang] = current.id.split("-");
-  const en = lang === "en";
-  document.documentElement.lang = en ? "en" : "zh-CN";
-  document.querySelector("nav").ariaLabel = en ? "Local preview" : "本地预览";
-  byId("lesson").ariaLabel = en ? "Select a lesson" : "选择小节";
-  byId("language").ariaLabel = en ? "Switch language" : "切换语言";
-  byId("lesson").options[0].textContent = en ? "01　Characters to 8K" : "01　从字符到 8K 词表";
-  byId("lesson").options[1].textContent = en ? "02　Next-token examples" : "02　构造训练样本";
-  byId("animation").textContent = en ? "Interactive lesson ↗" : "打开动画 ↗";
-  const label = en ? "Local preview" : "本地预览";
-  byId("notice").textContent = label + (view === "notebook"
-    ? (en ? " · Read-only notebook. Cells do not run here." : "　·　Notebook 只读，预览页不执行代码")
-    : (en ? " · Colab opens the remote main branch." : "　·　Colab 链接指向远端 main"));
-  for(const article of document.querySelectorAll("article")) article.hidden = article !== current;
-  byId("lesson").value = part;
-  byId("lesson").onchange = event => location.hash = [event.target.value, view, lang].join("-");
-  for(const id of ["readme","notebook"]){
-    byId(id).href = "#" + [part, id, lang].join("-");
-    byId(id).setAttribute("aria-current", id === view ? "page" : "false");
-  }
-  byId("language").textContent = lang === "zh" ? "English" : "中文";
-  byId("language").href = "#" + [part, view, lang === "zh" ? "en" : "zh"].join("-");
-  byId("animation").href = "../visualizations/tokenizer.html#" + part + (lang === "en" ? "-en" : "");
-  document.title = current.querySelector("h1").textContent + " · " + label;
-  window.scrollTo(0,0);
-}
-window.addEventListener("hashchange",showPage);
-showPage();
-</script>
-</html>
-"""
-
-
-def render_preview():
+def render_preview(files=None, version="", *, site=False):
+    folders, routes = catalog(course_files() if files is None else files)
     articles = []
-    for path, route in PAGES.items():
-        language = route.split("-")[-1]
-        hidden = " hidden" if articles else ""
-        articles.append(f'<article id="{route}" lang="{language}"{hidden}>{render(path)}</article>')
-    return PAGE.replace("<!--pages-->", "\n".join(articles))
+    for path, route in routes.items():
+        try:
+            content = render(path, routes, site)
+        except (ValueError, TypeError, KeyError) as exc:
+            if site:
+                raise ValueError(f"Cannot publish {path.relative_to(ROOT)}: {exc}") from exc
+            # A partially saved notebook should not block the rest of the course.
+            content = f'<p class="missing">{escape(path.name)} 暂时无法解析。保存后会重试。</p><pre>{escape(str(exc))}</pre>'
+        articles.append(f'<article data-route="{escape(route)}" lang="{route[-2:]}" hidden>{content}</article>')
+    metadata = json.dumps(folders, ensure_ascii=False).replace("<", r"\u003c")
+    template = TEMPLATE.read_text(encoding="utf-8").replace("__MODE__", "site" if site else "preview")
+    # Insert authored content only after replacing the template markers.
+    before, after = template.replace("__VERSION__", version).split("<!--articles-->")
+    return before + "\n".join(articles) + after.replace("<!--catalog-->", metadata)
 
 
-# Only served on loopback. Neither the offline file nor the student lesson
-# contains this polling script.
+def build_site(output):
+    """Publish only course reading material, notebooks and explicit teaching assets."""
+    if output.exists() and any(output.iterdir()):
+        raise ValueError(f"Choose an empty output directory: {output}")
+    files = tuple(course_files())
+    page = render_preview(files, site=True)
+    assets = [ANIMATION, *(p for p in RESOURCES.values() if p.suffix != ".py"),
+              *(p for p in files if p.suffix == ".ipynb")]
+    for source in assets:
+        if source.resolve() != source or not source.is_file():
+            raise ValueError(f"Missing or symlinked course asset: {source.relative_to(ROOT)}")
+    for source in assets:
+        destination = output / source.relative_to(ROOT)
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(source, destination)
+    (output / "index.html").write_text(page, encoding="utf-8")
+    print(f"Built {len(files)} documents and {len(assets)} assets in {output}")
+
+
+
+# Only inject the watcher into responses from the loopback server.
+# The published lesson and offline snapshot contain no polling code.
 REFRESH = """
 <script>
 (() => {
@@ -234,16 +243,21 @@ REFRESH = """
     requestAnimationFrame(() => scrollTo(0, saved.y));
   }
   async function check() {
+    const status = document.getElementById("live-status");
     try {
-      const res = await fetch(location.pathname, {method: "HEAD", cache: "no-store"});
+      const res = await fetch(location.pathname, {method:"HEAD", cache:"no-store"});
       const tag = res.headers.get("ETag");
-      if (res.ok && tag && tag !== '"VERSION"') {
+      if (!res.ok || !tag) throw Error();
+      if (tag !== '"VERSION"') {
         const open = Array.from(document.querySelectorAll("details"), (d, i) => d.open ? i : -1);
         sessionStorage.setItem(key, JSON.stringify({hash: location.hash, y: scrollY, open}));
         location.reload();
         return;
       }
-    } catch {} // Keep the current page usable while the preview restarts.
+      if (status) status.dataset.state = "live";
+    } catch {
+      if (status) status.dataset.state = "retry";
+    }
     setTimeout(check, document.hidden ? 3500 : 900);
   }
   check();
@@ -252,32 +266,21 @@ REFRESH = """
 """
 
 
-@lru_cache(maxsize=2)
-def live_page(animation, version):
+def signature(paths):
+    # Include paths to detect renames even when the editor preserves modification time.
+    stamps = [(p.relative_to(ROOT).as_posix(), p.stat().st_mtime_ns) for p in paths]
+    return hashlib.sha256(repr(stamps).encode()).hexdigest()[:20]
+
+
+@lru_cache(maxsize=3)
+def live_page(animation, files, version):
     if animation:
         html = ANIMATION.read_text(encoding="utf-8")
     else:
-        html = render_preview().replace("default-src 'none';", "default-src 'none'; connect-src 'self';")
-        html = html.replace('const label = en ? "Local preview" : "本地预览"',
-                            'const label = en ? "Live preview" : "本地实时预览"')
-    end = "</body>" if animation else "</html>"
-    if end not in html:
+        html = render_preview(files, version)
+    if "</body>" not in html:
         raise ValueError("Waiting for a complete HTML document")
-    return html.replace(end, REFRESH.replace("VERSION", version) + end).encode()
-
-
-# Allow only the two lesson pages and the files linked from the guide.
-# Do not serve the repository, training data or arbitrary local paths.
-RESOURCES = {
-    "/" + path.relative_to(ROOT).as_posix(): path
-    for path in (
-        *(folder / name for folder in (LESSON, LESSON.parent) for name in ("README.md", "README.en.md")),
-        LESSON / "01_character_tokenizer/tokenizer.json",
-        LESSON / "01_character_tokenizer/vocab_report.json",
-        LESSON / "01_character_tokenizer/tokenizer.py",
-        LESSON / "02_next_token_dataset/dataset.py",
-    )
-}
+    return html.replace("</body>", REFRESH.replace("VERSION", version) + "</body>").encode()
 
 
 class PreviewHandler(BaseHTTPRequestHandler):
@@ -291,18 +294,26 @@ class PreviewHandler(BaseHTTPRequestHandler):
         content_type = "text/html"
         version = None
         try:
-            if path in ("/", "/outputs/lesson-preview.html", "/visualizations/tokenizer.html"):
-                animation = path == "/visualizations/tokenizer.html"
-                sources = (ANIMATION,) if animation else PAGES
-                version = "-".join(str(p.stat().st_mtime_ns) for p in sources)
-                data = live_page(animation, version)
+            if path in ("/", "/outputs/lesson-preview.html"):
+                files = tuple(course_files())
+                sources = [TEMPLATE, *files]
+                if ILLUSTRATION.is_file() and not ILLUSTRATION.is_symlink():
+                    sources.append(ILLUSTRATION)
+                # The frame watches edits to the HTML itself. The parent only needs
+                # to refresh its tabs when the animation appears or disappears.
+                version = signature(sources) + ("-lesson" if animation_available() else "")
+                data = live_page(False, files, version)
+            elif path == "/visualizations/tokenizer.html" and ANIMATION.resolve() == ANIMATION:
+                version = signature([ANIMATION])
+                data = live_page(True, (), version)
             elif path in RESOURCES and RESOURCES[path].resolve() == RESOURCES[path]:
                 data = RESOURCES[path].read_bytes()
-                content_type = "application/json" if path.endswith(".json") else "text/plain"
+                content_type = {".json": "application/json", ".svg": "image/svg+xml"}.get(
+                    RESOURCES[path].suffix, "text/plain")
             else:
                 return self.send_error(404)
         except (ValueError, OSError, KeyError) as exc:
-            # A save can briefly leave an incomplete notebook. Retry next poll.
+            # A save can briefly replace a file. Keep the old view until the next poll.
             self.log_error("%s", exc)
             return self.send_error(503, "Waiting for valid lesson files")
         self.send_response(200)
@@ -310,6 +321,7 @@ class PreviewHandler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(data)))
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("X-Frame-Options", "SAMEORIGIN")
         if version:
             self.send_header("ETag", f'"{version}"')
         self.end_headers()
@@ -323,10 +335,14 @@ class PreviewHandler(BaseHTTPRequestHandler):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--serve", action="store_true", help="Serve a live local preview")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--serve", action="store_true", help="Serve a live local preview")
+    mode.add_argument("--build-site", type=Path, metavar="DIR", help="Build the student site into an empty directory")
     parser.add_argument("--port", type=int, default=8765)
     args = parser.parse_args()
-    if args.serve:
+    if args.build_site:
+        build_site(args.build_site)
+    elif args.serve:
         with ThreadingHTTPServer(("127.0.0.1", args.port), PreviewHandler) as server:
             print(f"http://127.0.0.1:{server.server_port}/   (Ctrl+C to stop)", flush=True)
             try:

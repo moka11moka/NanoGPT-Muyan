@@ -1,8 +1,10 @@
 # NanoGPT-Muyan · 项目目标与教学原则
 
-以下原则适用于整个项目。新增或修改课程时，先看这一步能让学习者亲手完成什么，再决定需要讲哪些概念。
+## 每次在本项目新开会话
 
-凡是编写、修改、审校或发布课程，包括中英文 README、Notebook、网页与动画，都先阅读并遵循 [NanoGPT-Muyan 课程设计规范](skills/muyan-lesson/SKILL.md)（`$muyan-lesson`）。即使当前工具没有自动加载，也按这份文件执行。纯训练工程沿用对应模块的要求。
+1. 开始任务前，先阅读本文件和 [NanoGPT-Muyan 课程设计规范](skills/muyan-lesson/SKILL.md)（`$muyan-lesson`）。即使工具没有自动发现这份规范，也直接读取仓库里的文件。无需作者重复指定。课程编写、审校、演示和发布都遵循它。纯训练工程任务按模块要求执行。
+2. 改课程前，先弄清上一节留下了什么、这次要让学生亲手做出什么、下一节会怎么用。保持章节紧凑，保留知识点、推导和练习。用一个具体例子贯穿导读、动画和代码。
+3. 涉及课程内容、目录或视觉效果时，先启动或复用下方的实时预览，把正在修改的页面链接发给作者。只讨论方案、只读问答或纯训练工程无需启动服务。
 
 ## 我们要一起做出什么
 
@@ -17,12 +19,17 @@
 - **合并章节，不删知识点。** 按学生最终能做出的东西组织章节，用清楚的目录名标明动手任务。能在一个连续实验里讲清的步骤放在一起，避免每个术语都单开一节。合并时逐项核对原有的知识点、练习和验收结果。正文保留理解和完成任务需要的原理与实验，选读用于拓展。第 1 课要实际训练 BPE 词表，用它构造一批样本。第 14 课再把这套方法用于预训练规模的语料。
 - **保持中英文同步。** README、Notebook 和交互动画使用一致的例子、编号、预期输出和阅读顺序。调整目录时一起更新课程索引、相对路径和 Colab 入口，检查练习能衔接、动画能操作。
 - **让图跟着问题出现。** README 用一个能手算的例子引出问题，讲义在对应段落演示变化，Notebook 留给学生改条件、运行、验证。动画只移动正在变化的对象，停下来也能看懂。避免把同一份长文复制三遍。
+- **让人能停下来看懂。** 讲义沿用纸色、衬线标题、等宽数字，用细线和留白分组。朱红指向当前操作，绿色标记结果，配合文字或位置变化。读者能单步、暂停、回看和修改输入。兼顾手机、键盘和减少动态效果的偏好。
 
 ## 发布前预览
 
-改第 1 课时，先启动或复用本机预览，给作者可直接打开的链接。根目录运行 `python3 tools/preview_lesson.py --serve`，在 `http://127.0.0.1:8765/` 对照中英文 README 和 Notebook，点「打开动画」查看学生会读到的讲义。保存源文件后对应网页自动刷新。Mac 上也可以双击 `tools/preview.command`。若要离线快照，去掉 `--serve` 重新生成 `outputs/lesson-preview.html`。
+- 统一入口为 [本地课程预览](http://127.0.0.1:8765/)。先检查服务是否可用。Mac 上双击 `tools/preview.command` 会启动或重新打开它。命令行从仓库根目录运行 `python3 tools/preview_lesson.py --serve`，使用有 `markdown_it` 和 `pygments` 的 Python 环境。去掉 `--serve` 可生成仓库内离线快照 `outputs/lesson-preview.html`。
+- 左侧对照课名和文件夹层级，右侧检查当前目录已有的 README、学习路线、Notebook 与交互讲义。切换中英文和桌面、手机宽度，核对章节跳转、数字、图序及练习入口。Notebook 在本页只读，Colab 链接读取远端 main。
+- 编号课程目录下的 `README[.en].md`、`LEARNING_PATH[.en].md` 和 Notebook 随保存自动更新。新增独立交互讲义时，同步接入预览和发布流程并检查深链接。未写成文件的课程计划保留在阶段导读里。
 
-作者要先看效果时，等他选定再推送。学生用的交互讲义源文件为 `visualizations/tokenizer.html`。本地预览和学生版共用这份文件，自动刷新只在本机启用。Colab 链接读取远端 main。
+本地预览与 [学生课程网站](https://moka11moka.github.io/NanoGPT-Muyan/) 共用 `tools/preview.html` 和同一套课程目录、README、Notebook、交互讲义。设备模拟和保存后自动刷新只在本机启用。学生可在网页阅读 Notebook、下载原文件或打开 Colab 运行。作者要先看效果时，等他选定再推送。
+
+发布前用 `python3 -m unittest discover -s tools -p 'test_preview_lesson.py'` 运行检查，再用 `python3 tools/preview_lesson.py --build-site outputs/NanoGPT-Muyan` 构建到空目录。从上一级目录启动静态服务，按 `/NanoGPT-Muyan/` 子路径检查图、词表、下载、旧动画链接和中英文跳转。main 更新会自动构建并部署 GitHub Pages。合入后核对线上版本和入口。
 
 ## Reading lists for new lessons
 

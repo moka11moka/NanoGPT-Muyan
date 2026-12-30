@@ -1,0 +1,484 @@
+<!doctype html>
+<html lang="zh-CN" data-mode="__MODE__">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' data: file:; frame-src 'self' file:; connect-src 'self'">
+<title>NanoGPT-Muyan · 从零手写 Transformer</title>
+<style>
+:root{--ink:#22251f;--quiet:#686961;--line:#e3e3dd;--paper:#faf9f5;--red:#a23c26;--green:#286253;--sidebar:294px;--mono:"SFMono-Regular",Consolas,"Liberation Mono",monospace}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:#fff;color:var(--ink);font:14px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;display:flex;height:100vh;height:100dvh;overflow:hidden}
+button,select{font:inherit;color:inherit;border:0;background:transparent;cursor:pointer;padding:0}
+button:hover,a:hover,select:hover{color:var(--red)}
+a{color:inherit;text-decoration:none}
+:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.65;flex-shrink:0}
+aside{display:flex;flex-direction:column;flex:none;width:var(--sidebar);background:var(--paper);border-right:1px solid var(--line)}
+.brand,header{display:flex;align-items:center;height:58px;flex:none;border-bottom:1px solid var(--line)}
+.brand{gap:10px;padding:0 22px;font:600 20px/1.2 Georgia,serif;letter-spacing:-.5px}
+.brand svg{color:var(--red);width:24px;height:24px}
+#close{display:none}
+#navigation{padding:22px 12px;overflow-y:auto;flex:1}
+.section-label{display:flex;align-items:center;justify-content:space-between;color:var(--quiet);font-size:12px;font-weight:600;margin:0 10px 10px}
+.section-label button{font-size:12px;font-weight:400;text-decoration:underline;text-decoration-color:#c5c2b8;text-underline-offset:4px}
+#resources{margin-top:26px}
+.children{margin-left:12px;border-left:1px solid #deddd5;padding-left:8px}
+.row{display:flex;align-items:flex-start;border-radius:5px;margin:3px 0;color:#40433d}
+.row:hover{background:#f0efe9}
+.row.current{background:#f4e6de;color:var(--red);font-weight:600}
+.row>a,.row>span{flex:1;min-width:0;overflow-wrap:anywhere;padding:9px 6px 9px 0;line-height:1.5}
+.row .prefix{display:inline-block;font:500 12px/1.5 var(--mono);margin-right:8px;color:#81827a}
+.row.current .prefix{color:inherit}
+.row>button,.row:before{width:24px;flex:none;height:38px;display:grid;place-items:center}
+.row:not(:has(button)):before{content:""}
+.row>button:after{content:"";width:6px;height:6px;border:solid currentColor;border-width:0 1.4px 1.4px 0;transform:rotate(-45deg)}
+.row>button[aria-expanded=true]:after{transform:rotate(45deg) translate(-1px,-1px)}
+.paths .row{font:12px/1.6 var(--mono)}
+aside footer{border-top:1px solid var(--line);padding:16px 22px;display:flex;align-items:center;justify-content:space-between;font-size:13px;color:var(--quiet)}
+#live-status{display:flex;align-items:center;gap:6px;font-size:12px}
+[data-mode=site] :is(#live-status,#sizes),[data-mode=preview] #repository{display:none}
+#live-status:before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+[data-state=live]{color:var(--green)}
+[data-state=retry]{color:var(--red)}
+[data-state=retry] .ok,[data-state=live] .retry,[data-state=offline] .retry{display:none}
+main{flex:1;min-width:0;display:flex;flex-direction:column}
+header{padding:0 22px;gap:20px}
+.icon{display:grid;place-items:center;width:30px;height:32px;border-radius:5px;color:var(--quiet)}
+.icon:hover{background:#f3f3ef}
+#tabs{display:flex;align-items:stretch;height:100%;gap:23px;margin-right:auto;overflow-x:auto;white-space:nowrap}
+#tabs a{display:flex;align-items:center;border-bottom:2px solid transparent;color:var(--quiet);padding-top:2px}
+#tabs a:hover,#tabs [aria-current=page]{color:var(--red)}
+#tabs [aria-current=page]{border-bottom-color:currentColor;font-weight:600}
+#sizes{display:flex;gap:2px}
+#sizes button[aria-pressed=true]{background:#efeee9;color:var(--ink)}
+#language{font-size:13px;border-left:1px solid var(--line);padding-left:20px}
+#filebar{min-height:38px;display:flex;align-items:center;gap:16px;padding:0 26px;color:var(--quiet);border-bottom:1px solid var(--line);font-size:12px}
+#path{font:12px/1.5 var(--mono);flex:1;min-width:0;white-space:nowrap;overflow-x:auto;scrollbar-width:none}
+#path b{color:var(--ink);font-weight:500}
+#path i{font-style:normal;padding:0 7px;color:#aaa9a4}
+#outline{max-width:35%;text-overflow:ellipsis}
+#stage{flex:1;min-height:0;display:flex;justify-content:center}
+#viewport{width:100%;min-width:0;background:#fff;container-type:inline-size}
+.phone #stage{background:#efefeb;padding:14px 0}
+.phone #viewport{max-width:390px;box-shadow:0 0 0 1px #dadbd6,0 5px 15px #2024180a}
+#documents,iframe{width:100%;height:100%;border:0;display:block}
+#documents{overflow:auto;overscroll-behavior:contain}
+article{margin:0 auto;max-width:856px;padding:34px 36px 90px;overflow-wrap:anywhere;font-size:16px;line-height:1.78}
+article a{color:#18589c;text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
+article a:hover{color:var(--red)}
+article img{max-width:100%;height:auto}
+article :is(h1,h2,h3,h4){scroll-margin-top:20px}
+article h1:first-child{margin-top:0}
+.missing{color:var(--red);text-decoration:underline wavy}
+.notebook-note{color:var(--quiet);font-size:13px;margin-bottom:18px}
+[data-mode=site] .notebook-note{display:flex;gap:6px 18px;align-items:baseline;flex-wrap:wrap}
+[data-mode=site] .notebook-note a:first-of-type{color:var(--green);font-weight:600}
+
+h1,h2,h3{font-weight:620;line-height:1.4;letter-spacing:-.02em}
+h1,h2{border-bottom:1px solid #e6e8ea;padding-bottom:.32em}
+h1{font-size:clamp(24px,4cqw,32px);margin:0 0 18px}
+h2{font-size:1.45em;margin:1.35em 0 .7em}
+h3{font-size:1.19em}
+p,ul,ol,table,pre,details{margin:0 0 16px}
+ul,ol{padding-left:1.5em}
+li+li{margin-top:.38em}
+blockquote{margin:1em 0;border-left:3px solid #d1d9e0;padding-left:1em;color:#515b66}
+summary{cursor:pointer;font-weight:550}
+details[open] summary{margin-bottom:10px}
+[data-mode=preview] article:not([hidden]) .remote:after{content:"（远端 main）";font-size:.83em;font-weight:400;color:#6a6e73}
+[data-mode=preview] article[lang=en]:not([hidden]) .remote:after{content:" (remote main)"}
+table{display:block;overflow-x:auto;border-collapse:collapse;font-size:.95em}
+th,td{border:1px solid #d5dce1;text-align:left;padding:6px 12px;min-width:3em}
+tr:nth-child(even){background:#f7f8fa}
+code,samp{font:.9em/1.6 ui-monospace,SFMono-Regular,Consolas,monospace}
+code{background:#eff1f3;padding:.14em .32em;border-radius:4px}
+pre{padding:14px 16px;background:#f6f8fa;border-radius:5px;overflow:auto;line-height:1.45}
+pre code{padding:0;border:0;background:none;white-space:pre}
+.cell{display:grid;grid-template-columns:62px minmax(0,1fr);margin:14px 0 22px}
+.cell samp{color:#666d76;padding-top:14px;font-size:13px}
+.cell pre{margin:0;border:1px solid #dfe2e6;border-radius:3px}
+.empty{color:#6a7077;font-style:italic}
+.k,.kn,.kd,.ow{color:#a02d25}
+.s,.s1,.s2,.sa,.se,.si,.sd{color:#164880}
+.nf,.nc,.nb{color:#69399c}
+.mi,.kc,.mf{color:#075f93}
+.c,.c1{color:#667064;font-style:italic}
+@container (max-width:600px){
+ article{padding:24px 18px 64px;font-size:15px}
+ article h2{font-size:1.28em}
+ .cell{display:block}
+ .cell samp{display:block;padding:0 0 4px}
+ th,td{padding:5px 8px}
+}
+@media(min-width:901px){body.collapsed aside{display:none}}
+@media(max-width:900px){
+ aside{position:fixed;inset:0 auto 0 0;z-index:3;max-width:92vw;display:none}
+ body.drawer aside{display:flex}
+ body.drawer #shade{position:fixed;inset:0;z-index:2;background:#1d211d44}
+ #close{display:grid;margin-left:auto}
+ #menu{display:flex;gap:5px;width:auto;padding:0 4px}
+ #menu:after{content:"目录";font-size:13px;white-space:nowrap}
+ html[lang=en] #menu:after{content:"Menu"}
+ header{gap:12px;padding:0 12px}
+ #tabs{gap:16px}
+ #filebar{padding:0 18px}
+ #language{padding-left:12px}
+}
+@media(max-width:900px){
+ [data-mode=site] #menu:after{content:"课程"}
+ html[lang=en][data-mode=site] #menu:after{content:"Course"}
+}
+@media(max-width:360px){#menu:after{display:none}}
+@media(max-width:600px){
+ #tabs{font-size:13px;gap:12px}
+ header{height:48px;gap:8px;padding:0 8px}
+ #language{font-size:12px;padding:0 4px;border:0}
+ #filebar{padding:0 12px;min-height:34px;gap:8px}
+ #path{display:flex;align-items:center;font-size:11px}
+ #path a:not(:last-of-type),#path a:not(:last-of-type)+i{display:none}
+ #path a:last-of-type{overflow:hidden;text-overflow:ellipsis}
+ #path b{flex:none}
+}
+@media(max-width:450px){
+ #sizes{display:none}
+ .phone #stage{padding:0}
+ .phone #viewport{max-width:none}
+}
+</style>
+</head>
+<body>
+<div id="shade"></div>
+<aside id="sidebar">
+  <div class="brand">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q8 3 2 4v15q6-1 10 2 4-3 10-2V4q-6-1-10 2v15M6 8l2.5.5M6 12l2.5.5M16 9l2.5-.5"/></svg>
+    NanoGPT-Muyan
+    <button id="close" class="icon" aria-label="关闭目录"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
+  </div>
+  <nav id="navigation" aria-label="课程目录">
+    <div class="section-label"><span id="toc-label">课程目录</span><button id="names"></button></div>
+    <div id="tree"></div>
+    <div class="section-label" id="resources">配套资料</div>
+    <div id="extras"></div>
+  </nav>
+  <footer>
+    <a id="repository" href="https://github.com/moka11moka/NanoGPT-Muyan" target="_blank" rel="noopener">GitHub ↗</a>
+    <div id="live-status" data-state="offline"><span class="ok"></span><span class="retry"></span></div>
+    <a id="public" href="https://moka11moka.github.io/NanoGPT-Muyan/" target="_blank" rel="noopener"></a>
+  </footer>
+</aside>
+<main>
+  <header>
+    <button class="icon" id="menu" aria-controls="sidebar" aria-label="展开或收起目录" title="展开或收起目录"><svg viewBox="0 0 24 24"><rect x="2.5" y="4" width="19" height="16" rx="2"/><path d="M9 4v16"/></svg></button>
+    <nav id="tabs" aria-label="预览内容"></nav>
+    <div id="sizes">
+      <button class="icon" id="desktop" aria-label="桌面宽度" title="桌面宽度"><svg viewBox="0 0 24 24"><rect x="2" y="3.5" width="20" height="13" rx="2"/><path d="M12 17v3M8 20.5h8"/></svg></button>
+      <button class="icon" id="phone" aria-label="手机宽度 390px" title="手机宽度 390px"><svg viewBox="0 0 24 24"><rect x="6" y="1.5" width="12" height="21" rx="2"/><path d="M11 19h2"/></svg></button>
+    </div>
+    <a id="language"></a>
+  </header>
+  <div id="filebar">
+    <div id="path"></div>
+    <select id="outline" aria-label="跳到本页标题" hidden></select>
+  </div>
+  <div id="stage">
+    <div id="viewport">
+      <div id="documents"><!--articles--></div>
+      <iframe title="交互讲义" id="lesson" hidden></iframe>
+    </div>
+  </div>
+</main>
+<script id="catalog" type="application/json"><!--catalog--></script>
+<script>
+const $ = id => document.getElementById(id);
+const folders = JSON.parse($("catalog").textContent);
+const files = new Map();
+const articles = new Map(Array.from(document.querySelectorAll("article"), node => [node.dataset.route, node]));
+const order = ["readme", "guide", "notebook", "animation"];
+for (const [dir, folder] of Object.entries(folders)) {
+  folder.pages.sort((a,b) => order.indexOf(a.kind) - order.indexOf(b.kind));
+  for (const page of folder.pages) files.set(page.route, {...page, dir});
+}
+const live = Boolean("__VERSION__");
+const site = document.documentElement.dataset.mode === "site";
+const sameOrigin = location.protocol === "http:" || location.protocol === "https:";
+const base = site ? "./" : "../";
+const frame = $("lesson");
+const mobile = matchMedia("(max-width:900px)");
+const memoryKey = "muyan-preview:" + location.pathname;
+let state = {};
+try { state = JSON.parse(sessionStorage.getItem(memoryKey) || "{}"); }
+catch {} // A file opened offline may have no storage access.
+const closed = new Set(state.closed || []);
+const positions = new Map();
+let current, article, en, raw = state.raw || false;
+function t(zh, english) { return en ? english : zh; }
+function element(tag, text, cls) {
+  const node = document.createElement(tag);
+  if (text) node.textContent = text;
+  if (cls) node.className = cls;
+  return node;
+}
+function link(text, route) {
+  const a = element("a", text);
+  a.href = "#" + route;
+  return a;
+}
+function setMenu(open) {
+  const wasOpen = document.body.classList.contains("drawer");
+  document.body.classList.toggle("drawer", mobile.matches && open);
+  document.body.classList.toggle("collapsed", !mobile.matches && !open);
+  $("menu").setAttribute("aria-expanded", String(open));
+  document.querySelector("main").inert = mobile.matches && open;
+  if (mobile.matches && (open || wasOpen)) (open ? $("close") : $("menu")).focus({preventScroll:true});
+}
+$("menu").onclick = () => setMenu($("menu").getAttribute("aria-expanded") !== "true");
+$("shade").onclick = $("close").onclick = () => setMenu(false);
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape" && document.body.classList.contains("drawer")) setMenu(false);
+});
+mobile.onchange = () => setMenu(!mobile.matches);
+function size(phone) {
+  document.body.classList.toggle("phone", phone);
+  $("phone").setAttribute("aria-pressed", String(phone));
+  $("desktop").setAttribute("aria-pressed", String(!phone));
+}
+$("desktop").onclick = () => size(false);
+$("phone").onclick = () => size(true);
+$("names").onclick = () => { raw = !raw; drawTree(); };
+function preferred(folder, kind) {
+  const local = folder.pages.filter(page => page.lang === current.lang);
+  return local.find(page => page.kind === kind) || local[0] || folder.pages[0];
+}
+function label(dir) {
+  if (site && !raw && dir === ".") return t("课程总览","Course overview");
+  if (dir === ".") return raw ? "NanoGPT-Muyan" : t("项目首页","Project home");
+  if (!raw && dir === "visualizations") return t("交互讲义使用说明","Using the interactive lessons");
+  const titles = folders[dir]?.titles || {};
+  const name = dir.split("/").pop();
+  return raw ? name : titles[current.lang] || titles.zh || titles.en || name;
+}
+function drawTree() {
+  $("names").textContent = raw ? t("显示课名","Use titles") : t("显示文件夹名","Use folder names");
+  $("navigation").classList.toggle("paths", raw);
+  const scroll = $("navigation").scrollTop;
+  $("tree").replaceChildren();
+  $("extras").replaceChildren();
+  const dirs = Object.keys(folders);
+  // Include intermediate levels even if a new directory has no README yet.
+  const levels = new Set(dirs);
+  for (const dir of dirs) {
+    let parent = dir;
+    while (parent.includes("/")) {
+      parent = parent.slice(0, parent.lastIndexOf("/"));
+      levels.add(parent);
+    }
+  }
+  const children = new Map();
+  for (const dir of [...levels].sort()) {
+    const parent = dir.slice(0, Math.max(0, dir.lastIndexOf("/")));
+    const group = children.get(parent) || (["data","training","visualizations"].includes(dir) ? $("extras") : $("tree"));
+    const active = current.dir === dir;
+    const row = element("div", "", active ? "row current" : "row");
+    group.append(row);
+    const name = label(dir);
+    if (dir !== "." && dirs.some(d => d.startsWith(dir + "/"))) {
+      const toggle = element("button");
+      const branch = element("div", "", "children");
+      children.set(dir, branch);
+      toggle.setAttribute("aria-label", name);
+      const expand = open => {
+        branch.hidden = !open;
+        toggle.setAttribute("aria-expanded", String(open));
+        if (open) closed.delete(dir); else closed.add(dir);
+      };
+      expand(!closed.has(dir));
+      toggle.onclick = () => expand(branch.hidden);
+      row.append(toggle);
+      group.append(branch);
+    }
+    const target = folders[dir] && preferred(folders[dir], current.kind);
+    const item = target ? link("",target.route) : element("span");
+    const parts = !raw && name.match(/^(\d+)\s*·\s*(.+)$/);
+    if (parts) item.append(element("span",parts[1],"prefix"), parts[2]);
+    else item.textContent = name;
+    item.title = raw ? (folders[dir]?.titles[current.lang] || dir) : dir;
+    if (active) item.setAttribute("aria-current","page");
+    row.append(item);
+  }
+  $("resources").hidden = !$("extras").children.length;
+  $("navigation").scrollTop = scroll;
+}
+$("navigation").addEventListener("click", e => {
+  if (e.target.closest("a") && mobile.matches) setMenu(false);
+});
+function toolbar(anchor) {
+  const choices = folders[current.dir].pages;
+  const tabs = choices.filter(p => p.lang === current.lang);
+  const labels = {readme:"README",guide:t("学习路线","Study guide"),notebook:"Notebook",animation:t("交互讲义","Interactive")};
+  $("tabs").replaceChildren();
+  for (const p of tabs) {
+    const many = tabs.filter(other => other.kind === p.kind).length > 1;
+    const tab = link(many ? p.path.split("/").pop() : labels[p.kind], p.route);
+    if (p.route === current.route) tab.setAttribute("aria-current","page");
+    $("tabs").append(tab);
+  }
+  const other = files.get(current.route.slice(0,-2) + (en ? "zh" : "en"));
+  $("language").hidden = !other;
+  $("language").textContent = t("English","中文");
+  const translatedAnchor = {"课后阅读":"further-reading","further-reading":"课后阅读"}[anchor];
+  const otherAnchor = current.fragment ? anchor : translatedAnchor;
+  if (other) $("language").href = "#" + other.route + (otherAnchor ? "/" + otherAnchor : "");
+  const path = current.path.split("/");
+  const file = path.pop();
+  $("path").replaceChildren();
+  path.forEach((name,index) => {
+    const parent = folders[path.slice(0,index+1).join("/")];
+    $("path").append(parent ? link(name,preferred(parent,"readme").route) : name, element("i","/"));
+  });
+  $("path").append(element("b",file));
+  $("path").title = current.path;
+  $("toc-label").textContent = t("课程目录","Course contents");
+  $("resources").textContent = t("配套资料","Resources");
+  if (site) {
+    $("public").textContent = t("本页源文件 ↗","Page source ↗");
+    $("public").href = $("repository").href + "/blob/main/" + current.path.split("/").map(encodeURIComponent).join("/");
+  } else {
+    $("public").textContent = t("查看线上版 ↗","Published ↗");
+    $("public").hash = current.route + (anchor ? "/" + anchor : "");
+    $("live-status").querySelector(".ok").textContent = live ? t("实时预览","Live preview") : t("本地快照","Snapshot");
+    $("live-status").querySelector(".retry").textContent = t("正在重连","Reconnecting");
+  }
+  const titles = {menu:t("展开或收起目录","Toggle sidebar"),close:t("关闭目录","Close sidebar"),
+    desktop:t("桌面宽度","Desktop"),phone:t("手机宽度 390px","Phone width 390px"),
+    outline:t("本页大纲","Page outline"),tabs:site ? t("课程内容","Lesson tabs") : t("预览内容","Preview tabs"),navigation:$("toc-label").textContent};
+  for(const [id,text] of Object.entries(titles)) {
+    $(id).setAttribute("aria-label",text);
+    if ($(id).tagName === "BUTTON") $(id).title = text;
+  }
+  document.title = label(current.dir) + " · " + labels[current.kind] + " · NanoGPT-Muyan";
+}
+
+
+function slug(text) {
+  return text.trim().toLowerCase().replace(/[^\p{L}\p{N}\s_-]/gu,"").replace(/\s+/g,"-");
+}
+function showDocument(anchor) {
+  const headings = [...article.querySelectorAll("h1,h2,h3")];
+  const outline = $("outline");
+  outline.hidden = headings.length < 2;
+  outline.replaceChildren(new Option(t("本页大纲","Page outline"), ""));
+  for (const [i,h] of headings.entries()) {
+    const option = new Option((h.tagName === "H3" ? "　" : "") + h.textContent, String(i));
+    outline.append(option);
+  }
+  function jump(h) {
+    if (!h) return;
+    for (let p = h.parentElement; p !== article; p = p.parentElement) {
+      if (p.tagName === "DETAILS") p.open = true;
+    }
+    if (h.nextElementSibling?.tagName === "DETAILS") h.nextElementSibling.open = true;
+    h.scrollIntoView({block:"start"});
+  }
+  outline.onchange = () => {
+    jump(headings[outline.value]);
+    outline.value = "";
+  };
+  if (current.kind === "notebook" && !article.querySelector(".notebook-note")) {
+    const note = element("div","","notebook-note");
+    if (site) {
+      const path = current.path.split("/").map(encodeURIComponent).join("/");
+      const run = element("a",t("在 Colab 运行 ↗","Run in Colab ↗"));
+      run.href = "https://colab.research.google.com/github/moka11moka/NanoGPT-Muyan/blob/main/" + path;
+      run.target = "_blank";
+      run.rel = "noopener";
+      const download = element("a",t("下载 .ipynb","Download .ipynb"));
+      download.href = base + path;
+      download.download = current.path.split("/").pop();
+      note.append(t("只读","Read-only"),run,download);
+    } else {
+      note.textContent = t("只读预览，代码请在本地或 Colab 运行。","Read-only preview. Run code locally or in Colab.");
+    }
+    article.prepend(note);
+  }
+  $("documents").scrollTop = positions.get(current.route) || 0;
+  if (anchor) jump(headings.find(h => slug(h.textContent) === anchor));
+}
+function syncFrame() {
+  // Only the local server and Pages share an origin with the embedded lesson.
+  if (!sameOrigin || !current.fragment) return;
+  const [section,anchor] = frame.contentWindow.location.hash.slice(1).split("/");
+  const page = [...files.values()].find(p => p.fragment === section);
+  if (!page) return;
+  const hash = "#" + page.route + (anchor ? "/" + anchor : "");
+  if (hash !== location.hash) {
+    history.replaceState(null,"",hash);
+    showPage(true);
+  }
+}
+frame.onload = () => {
+  if (!sameOrigin || !current.fragment) return;
+  frame.contentWindow.addEventListener("hashchange",syncFrame);
+  syncFrame();
+};
+function showPage(fromFrame=false) {
+  let [route,anchor] = location.hash.slice(1).split("/");
+  try { route = decodeURIComponent(route); anchor = decodeURIComponent(anchor || ""); }
+  catch { anchor = ""; }
+  if (article) {
+    positions.set(current.route,$("documents").scrollTop);
+    article.hidden = true;
+  }
+  // Links shared before Pages acquired a course directory still open the same figure.
+  if (route === "en" || (!route && new URLSearchParams(location.search).get("lang") === "en")) route = "tokenizer-en";
+  current = files.get(route) || [...files.values()].find(p => p.fragment && p.fragment === route)
+    || files.get("tokenizer-readme-zh") || files.values().next().value;
+  if (!current) return;
+  en = current.lang === "en";
+  document.documentElement.lang = en ? "en" : "zh-CN";
+  for (const parent of closed) if (current.dir.startsWith(parent + "/")) closed.delete(parent);
+  drawTree();
+  toolbar(anchor);
+  article = articles.get(current.route);
+  $("documents").hidden = !article;
+  frame.hidden = !!article;
+  if (article) {
+    if (frame.hasAttribute("src")) frame.removeAttribute("src");
+    article.hidden = false;
+    showDocument(anchor);
+  } else {
+    $("outline").hidden = true;
+    frame.title = t("交互讲义","Interactive lesson");
+    if (!fromFrame) {
+      const fragment = current.fragment + (anchor ? "/" + anchor : "");
+      const src = base + current.path + "#" + fragment;
+      if (sameOrigin && frame.hasAttribute("src")) frame.contentWindow.location.replace(new URL(src,document.baseURI).href);
+      else frame.src = src;
+    }
+  }
+  $("path").scrollLeft = $("path").scrollWidth;
+}
+$("live-status").dataset.state = live ? "live" : "offline";
+setMenu(!mobile.matches && !state.collapsed);
+size(!site && state.phone === true);
+window.addEventListener("hashchange",() => showPage());
+window.addEventListener("pagehide",() => {
+  sessionStorage.setItem(memoryKey, JSON.stringify({
+    raw, closed:[...closed], phone:document.body.classList.contains("phone"),
+    collapsed:document.body.classList.contains("collapsed"), hash:location.hash,
+    top:$("documents").scrollTop, nav:$("navigation").scrollTop,
+  }));
+});
+showPage();
+if (state.hash === location.hash) {
+  requestAnimationFrame(() => {
+    $("documents").scrollTop = state.top;
+    $("navigation").scrollTop = state.nav;
+  });
+}
+
+
+</script>
+</body>
+</html>
