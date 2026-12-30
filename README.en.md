@@ -4,7 +4,7 @@
 
 Build a small GPT from scratch. Train it to finish stories and follow instructions, then write a program to grade its answers so it can learn from feedback.
 
-**[Start lesson 1](01_transformer/01_tokenizer_and_dataset/01_character_tokenizer/README.en.md)** · [Code in Colab](https://colab.research.google.com/github/moka11moka/NanoGPT-Muyan/blob/main/01_transformer/01_tokenizer_and_dataset/01_character_tokenizer/tokenizer.en.ipynb) · [Preview the notebook](01_transformer/01_tokenizer_and_dataset/01_character_tokenizer/tokenizer.en.ipynb)
+**[Start the interactive lesson](https://moka11moka.github.io/NanoGPT-Muyan/#tokenizer-en)** · [Code in Colab](https://colab.research.google.com/github/moka11moka/NanoGPT-Muyan/blob/main/01_transformer/01_tokenizer_and_dataset/01_character_tokenizer/tokenizer.en.ipynb) · [Preview the notebook](01_transformer/01_tokenizer_and_dataset/01_character_tokenizer/tokenizer.en.ipynb)
 
 ## Course outline
 
@@ -30,7 +30,7 @@ Give each character in `hello world` an ID. Reuse the ID for repeated characters
 | [01 · From characters to an 8K vocabulary](01_transformer/01_tokenizer_and_dataset/01_character_tokenizer/README.en.md) | Train an 8K tokenizer on one Chinese and one English book. Can you recover `hello 世界` exactly? | [Notebook](01_transformer/01_tokenizer_and_dataset/01_character_tokenizer/tokenizer.en.ipynb) · [Colab](https://colab.research.google.com/github/moka11moka/NanoGPT-Muyan/blob/main/01_transformer/01_tokenizer_and_dataset/01_character_tokenizer/tokenizer.en.ipynb) |
 | [02 · Build a next-token dataset](01_transformer/01_tokenizer_and_dataset/02_next_token_dataset/README.en.md) | Line up `hell` with `ello`. Use the same shift to create targets for two short texts and build your first batch. | [Notebook](01_transformer/01_tokenizer_and_dataset/02_next_token_dataset/dataset.en.ipynb) · [Colab](https://colab.research.google.com/github/moka11moka/NanoGPT-Muyan/blob/main/01_transformer/01_tokenizer_and_dataset/02_next_token_dataset/dataset.en.ipynb) |
 
-[Open the offline demo](visualizations/README.en.md) · [Reading for part 1](01_transformer/01_tokenizer_and_dataset/01_character_tokenizer/README.en.md#further-reading) · [Reading for part 2](01_transformer/01_tokenizer_and_dataset/02_next_token_dataset/README.en.md#further-reading)
+[Offline lesson](visualizations/README.en.md) · [Reading for part 1](01_transformer/01_tokenizer_and_dataset/01_character_tokenizer/README.en.md#further-reading) · [Reading for part 2](01_transformer/01_tokenizer_and_dataset/02_next_token_dataset/README.en.md#further-reading)
 
 <details>
 <summary>Run the notebooks locally (optional)</summary>

@@ -1,19 +1,32 @@
-# 交互动画
+# 交互讲义
 
 [English](README.en.md) · [返回项目首页](../README.md)
 
-## 第 1 课 · 一份动画，两个练习
+## 第 1 课 · 从文字到训练样本
 
-![字符、编号和词表的对应关系](tokenizer-preview.svg)
+沿着三条红线看下去。`hello world` 里的三个 `l` 都指向编号 2。可模型每次读到 `l`，接下来该猜的字母都一样吗？
 
-在 GitHub 打开 [tokenizer.html](tokenizer.html)，点 **Download raw file**，双击下载的文件。已经下载仓库的话，直接打开本地文件。两部分都能离线播放。「听讲解」使用本地语音，没有可用语音时可以看字幕。
+![三个 l 共用编号 2，空格对应编号 4](tokenizer-preview.svg)
 
-| 动画 | 试一试 | 写代码 |
-| --- | --- | --- |
-| [01 · 从字符到 8K 词表](tokenizer.html#tokenizer) | 先看预分词怎么拆开 `05`，再交换 `abc` 的 BPE 规则。点「训练 8K」，跟着 5 次合并，看「世界」的 6 个字节怎样变成 ID `4741`。 | [Notebook](../01_transformer/01_tokenizer_and_dataset/01_character_tokenizer/tokenizer.ipynb) |
-| [02 · 构造训练样本](tokenizer.html#dataset) | 隐藏目标，猜猜 `hel` 和 `hell` 后面各是什么。点「组批」，把步长从 4 改成 5，看看漏了哪道题。 | [Notebook](../01_transformer/01_tokenizer_and_dataset/02_next_token_dataset/dataset.ipynb) |
+[打开在线讲义](https://moka11moka.github.io/NanoGPT-Muyan/#tokenizer)，点一下 `hello world` 里的任意字母，看看它对应哪个编号。
 
-用左右方向键逐步查看，空格键播放或暂停。[回到第 1 课](../01_transformer/01_tokenizer_and_dataset/README.md)
+想离线阅读，在 GitHub 打开 [tokenizer.html](tokenizer.html)，点 **Download raw file**。双击下载的文件就能看两节讲义。
+
+点击目录就能跳到想看的段落。读到哪张图，就在图下单步查看或播放这段动画。想听讲解时点「听讲解」，浏览器没有可用语音时，可以直接读图旁的文字。
+
+### [01 · 从字符到 8K 词表](https://moka11moka.github.io/NanoGPT-Muyan/#tokenizer)
+
+输入 `世界05`，看看课堂版 8K 分词器给它分配了哪些 ID。再输入自己写的一小段话，试试空格、中文和数字怎么切。
+
+对照逐位切分前后的 `05`，再看固定的 BPE 规则怎样把「世界」从 6 个字节合成一个 token。如果两条规则都能用，先用哪一条会影响结果吗？用 `abc` 试一次。最后点选 4K、8K、16K，比较同一批验证文本的 token 数和词嵌入表的参数量。
+
+[用 Notebook 训练自己的 8K 分词器](../01_transformer/01_tokenizer_and_dataset/01_character_tokenizer/tokenizer.ipynb)
+
+### [02 · 构造训练样本](https://moka11moka.github.io/NanoGPT-Muyan/#dataset)
+
+回到字符表，先猜猜 `hel` 和 `hell` 后面各是什么。再换成 8K 词表，跟着窗口向右滑动。每次取 5 个 ID，为什么只移动 4 格？把步长改成 5，找出漏掉的那道题。
+
+[用 Notebook 把样本组成一批](../01_transformer/01_tokenizer_and_dataset/02_next_token_dataset/dataset.ipynb) · [回到第 1 课](../01_transformer/01_tokenizer_and_dataset/README.md)
 
 ## 接下来计划做的 10 个实验
 

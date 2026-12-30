@@ -6,7 +6,7 @@ In `hello`, the letter after `hel` is `l`. After `hell`, it’s `o`. Both prefix
 
 | Order | Topic | Try it |
 | --- | --- | --- |
-| 01 | [Tokenization and training examples](01_tokenizer_and_dataset/README.en.md) | Go from eight characters to an 8K vocabulary. Align `hell` with `ello`, then build a batch from two short texts. |
+| 01 | [Tokenization and training examples](01_tokenizer_and_dataset/README.en.md) · [Interactive lesson](https://moka11moka.github.io/NanoGPT-Muyan/#tokenizer-en) | Go from eight characters to an 8K vocabulary. Align `hell` with `ello`, then build a batch from two short texts. |
 | 02 | Embeddings | Turn a batch of IDs into vectors. Using the character vocabulary, compare the two `l` vectors in `hello` before and after adding position embeddings. |
 | 03 | Softmax and cross-entropy | How much does the loss fall when the probability of the correct answer rises from 0.1 to 0.9? |
 | 04 | Self-attention | Use Q and K to compute a row of weights, then take a weighted sum of V. Try removing the scale factor. |
