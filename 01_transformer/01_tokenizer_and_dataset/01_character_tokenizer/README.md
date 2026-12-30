@@ -2,23 +2,23 @@
 
 [第 1 课](../README.md) · [English](README.en.md)
 
-给 `hello world` 里的 11 个字符编号。重复的字母共用一个编号，8 个编号就够了。把原文换成 `hello 世界`，读到「世」时，表里找不到对应的编号了。
+小 GPT 读到 `hello wor`，该先补一个字母 `l`，还是一次补上 `ld`？
 
-换成 UTF-8，两个汉字都能表示了，代价是占了 6 个字节。再加两个数字，看看我们用两本书训练的分词器怎么切。
+按字符切，`hello world` 有 11 格，重复字符共用编号，8 项就够。换成 `hello 世界`，表里查不到「世」。UTF-8 能用 6 个字节表示「世界」。再添两个数字，看课堂版分词器怎么切。
 
 > `世界05` → `世界` · `0` · `5`
 >
 > 为什么「世界」能合成一个 token，「05」却要拆成两个？
 
-我们想让模型逐位预测算式里的数字，所以在预分词时先给 `0` 和 `5` 画一道分界线。合并规则不能跨过这条线。
+为了逐位预测算式里的数字，预分词时先在 `0` 和 `5` 之间划条线，合并不能跨线。
 
-打开[交互讲义](https://moka11moka.github.io/NanoGPT-Muyan/#tokenizer)，在图 3 取消勾选「数字逐位切分」。上排的分界线消失了，下排的 `05` 仍占两格。原来，两个字符能不能合起来，还要看训练时学到了哪些规则。
+在[交互讲义](https://moka11moka.github.io/NanoGPT-Muyan/#tokenizer)图 3 关掉「数字逐位切分」。上排少了一条线，下排的 `05` 仍占两格。还缺哪条合并规则？
 
 ## 哪两个片段会先合并？
 
-在 [Notebook](tokenizer.ipynb) 里试试，或[直接用 Colab 写](https://colab.research.google.com/github/moka11moka/NanoGPT-Muyan/blob/main/01_transformer/01_tokenizer_and_dataset/01_character_tokenizer/tokenizer.ipynb)。先写出能保留两个连续空格的字符分词器，再用 `hello`、`hello`、`help` 手算字节对编码（BPE）。`he` 和 `el` 都出现了 3 次。先合并 `he`，还剩几对 `e + l`？记下前两轮的合并规则，试着用它们切分新词 `helmet`。
+在 [Notebook](tokenizer.ipynb) 里试试，或[直接用 Colab 写](https://colab.research.google.com/github/moka11moka/NanoGPT-Muyan/blob/main/01_transformer/01_tokenizer_and_dataset/01_character_tokenizer/tokenizer.ipynb)。先写字符分词器，保留连续空格。用 `hello`、`hello`、`help` 手算字节对编码（BPE）。`he` 和 `el` 各出现 3 次。先合并 `he`，还剩几对 `e + l`？用前两轮规则切分 `helmet`。
 
-接着用两本书训练 8K 词表，跟着课堂版的合并记录，看看「世界」怎样从 6 个字节变成 ID `4741`。最后，在同一批验证段落上比较 4K、8K、16K 词表。词表翻倍，token 数量能减半吗？
+用两本书训练 8K 分词器。追踪课堂版的合并记录，看「世界」的 6 个字节怎样合成 ID `4741`。再用同一批验证段落比较 4K、8K 和 16K 词表。词表翻倍，token 数会减半吗？
 
 <details>
 <summary>打开离线讲义、准备两本书并核对训练结果</summary>
@@ -35,7 +35,13 @@
 
 </details>
 
-有了这串 ID，模型该拿什么当答案？[下一节用它构造训练样本](../02_next_token_dataset/README.md)。
+回到 `hello world`。课堂版 8K 词表把它切成 5 格，`␣` 表示空格。
+
+| 片段 | `he` | `ll` | `o` | `␣wor` | `ld` |
+| --- | --- | --- | --- | --- | --- |
+| ID | 337 | 697 | 84 | 2881 | **997** |
+
+遮住最后一格，就有了一道续写题。怎么用这 5 格[给 GPT 出 4 道题](../02_next_token_dataset/README.md)？
 
 ## 课后阅读
 

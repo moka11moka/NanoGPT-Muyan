@@ -2,23 +2,23 @@
 
 [Lesson 1](../README.en.md) · [中文](README.md)
 
-Give the 11 characters in `hello world` an ID each. Reuse IDs for repeated letters and eight are enough. Change the text to `hello 世界` and the lookup fails at `世`.
+How much should our GPT predict at a time? After `hello wor`, should it guess `l` or both letters of `ld`?
 
-UTF-8 can represent both Chinese characters in six bytes. Add two digits and see how the tokenizer we trained on two books splits the text.
+Counting characters gives `hello world` 11 positions and just 8 distinct IDs. The table has no entry for 世 in `hello 世界`. UTF-8 can represent 世界 in six bytes. Add two digits and try the classroom tokenizer.
 
 > `世界05` → `世界` · `0` · `5`
 >
 > Why does `世界` form one token while `05` takes two?
 
-We want the model to predict one digit at a time in arithmetic problems. During pre-tokenization, we put a boundary between `0` and `5`. No merge can cross it.
+To predict one digit at a time, we use pre-tokenization to put a boundary between `0` and `5`. Merges cannot cross it.
 
-Open the [interactive lesson](https://moka11moka.github.io/NanoGPT-Muyan/#tokenizer-en) and turn off **Separate each digit** in Figure 3. The boundary disappears in the top row, but `05` still takes two slots below. Joining two characters also requires a rule learned during training.
+Turn off **Separate each digit** in Figure 3 of the [interactive lesson](https://moka11moka.github.io/NanoGPT-Muyan/#tokenizer-en). The boundary disappears, yet `05` still takes two slots. Which merge rule is missing?
 
 ## Which pair merges first?
 
-Open the [notebook](tokenizer.en.ipynb) or [write the code in Colab](https://colab.research.google.com/github/moka11moka/NanoGPT-Muyan/blob/main/01_transformer/01_tokenizer_and_dataset/01_character_tokenizer/tokenizer.en.ipynb). Write a character tokenizer that preserves two consecutive spaces. Then work through byte-pair encoding (BPE) by hand on `hello`, `hello` and `help`. Both `he` and `el` occur three times. If you merge `he` first, how many `e + l` pairs remain? Apply the first two rules you learned to a new word, `helmet`.
+Open the [notebook](tokenizer.en.ipynb) or [write the code in Colab](https://colab.research.google.com/github/moka11moka/NanoGPT-Muyan/blob/main/01_transformer/01_tokenizer_and_dataset/01_character_tokenizer/tokenizer.en.ipynb). Write a character tokenizer that preserves repeated spaces. Train byte-pair encoding (BPE) by hand on `hello`, `hello` and `help`. Both `he` and `el` occur three times. Merge `he` first. How many `e + l` pairs remain? Apply your first two rules to `helmet`.
 
-Train an 8K tokenizer on two books. Trace the merges in the class tokenizer to see how the six bytes in `世界` become ID `4741`. Compare 4K, 8K and 16K vocabularies on the same validation paragraphs. Does doubling the vocabulary halve the token count?
+Train an 8K tokenizer on two books. Trace the six bytes of 世界 to ID `4741` in the classroom tokenizer. Compare 4K, 8K and 16K on the same validation set. Does doubling the vocabulary halve the token count?
 
 <details>
 <summary>Open the offline lesson, prepare the books and check your results</summary>
@@ -35,7 +35,13 @@ The ID above comes from the [bundled tokenizer.json](tokenizer.json). Compare th
 
 </details>
 
-Now you have a sequence of IDs. Where do the answers come from? [Build a next-token dataset in part 2](../02_next_token_dataset/README.en.md).
+Back to `hello world`. The classroom 8K tokenizer gives us five tokens. `␣` marks the space.
+
+| Token | `he` | `ll` | `o` | `␣wor` | `ld` |
+| --- | --- | --- | --- | --- | --- |
+| ID | 337 | 697 | 84 | 2881 | **997** |
+
+Cover the last token to make one prediction task. How can we [get four predictions from five IDs](../02_next_token_dataset/README.en.md)?
 
 ## Further reading
 

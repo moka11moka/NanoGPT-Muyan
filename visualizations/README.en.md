@@ -4,27 +4,31 @@
 
 ## Lesson 1 · From text to training examples
 
-Follow the three red lines. Each `l` in `hello world` maps to ID 2. Should the model predict the same letter after every `l`?
+Cover the last two letters of `hello world`. Can a small GPT finish `hello wor` in one step?
 
 ![All three occurrences of l share ID 2. The space has ID 4.](tokenizer-preview.svg)
 
-[Open the interactive lesson](https://moka11moka.github.io/NanoGPT-Muyan/#tokenizer-en) and select any letter in `hello world` to trace its ID.
+[Open the interactive lesson](https://moka11moka.github.io/NanoGPT-Muyan/#tokenizer-en) and select an `l`. Follow the three red lines. Why do all three positions share ID 2?
 
-To work offline, open [tokenizer.html](tokenizer.html) on GitHub and choose **Download raw file**. Open the saved file and choose **English**. It contains both parts.
+For offline reading, open [tokenizer.html](tokenizer.html) on GitHub and choose **Download raw file**. Open the file and select **English**.
 
-Use the contents to jump to a passage. Each figure has its own controls. Step through it or play the animation as you read. Choose **Narrate** to listen, or read the accompanying text if your browser has no voice available.
+Use the contents to jump between figures. Step through an animation, play it or choose **Narrate**. If speech is unavailable, read the text beside the figure.
 
 ### [01 · From characters to an 8K vocabulary](https://moka11moka.github.io/NanoGPT-Muyan/#tokenizer-en)
 
-Enter `世界05` to see the IDs assigned by the class 8K tokenizer. Try a short text of your own. How does it handle spaces, Chinese characters and digits?
+Try `世界05` and your own text in the 8K tokenizer. How many slots do spaces, Chinese characters and digits take?
 
-Compare what happens to `05` when you split digits individually. Follow the fixed BPE rules that turn the six bytes of `世界` into one token. When two rules apply, does their order matter? Try `abc`. Then select 4K, 8K and 16K to compare token counts on the same validation text and the number of embedding parameters.
+Toggle digit splitting for `05`. Follow the BPE merges from six bytes to one token for `世界`, then test two merge orders on `abc`. Compare validation token counts and embedding parameters for 4K, 8K and 16K vocabularies.
+
+Finish with `hello world`. The classroom 8K tokenizer gives you five IDs.
 
 [Train your own 8K tokenizer in the notebook](../01_transformer/01_tokenizer_and_dataset/01_character_tokenizer/tokenizer.en.ipynb)
 
 ### [02 · Build a next-token dataset](https://moka11moka.github.io/NanoGPT-Muyan/#dataset-en)
 
-Return to the character vocabulary. Predict what follows `hel` and `hell`. Switch to the 8K tokenizer and follow the sliding window. Why take five IDs but move only four positions? Change the stride to five and find the missing prediction.
+Figure 1 uses those same five IDs. Shift them one place to find four predictions. For a hand calculation, choose **Chars · hello** and compare what follows `hel` and `hell`.
+
+Why take five IDs but advance by four? Set the stride to five and find the missed prediction. In Figure 6, switch between **Training** and **Generation**. Which one needs a target? Next, embeddings turn input IDs into vectors.
 
 [Build a batch in the notebook](../01_transformer/01_tokenizer_and_dataset/02_next_token_dataset/dataset.en.ipynb) · [Back to lesson 1](../01_transformer/01_tokenizer_and_dataset/README.en.md)
 
