@@ -2,22 +2,22 @@
 
 [第 1 课](../README.md) · [English](README.en.md)
 
-读到 `hel`，下一个字母是 `l`。再读一个 `l`，答案就变成了 `o`。同一个字母，为什么两次要猜的答案不一样？
+沿用上一节的 8K 词表。把 `hello world` 的 5 个 ID 抄两遍，第二行左移一格，得到 4 道续写题。
 
-把 `hello` 写两遍，第二行向左错开一格。看看最后两列。
-
-| 已经读到 | `h` | `he` | `hel` | `hell` |
+| 已经读到 | `he` | `hell` | `hello` | `hello wor` |
 | --- | --- | --- | --- | --- |
-| 当前输入 | h | e | l | l |
-| 下一个字符 | e | l | l | o |
+| 当前输入 `X` | 337 | 697 | 84 | 2881 |
+| 目标 `Y` | 697 | 84 | 2881 | **997** |
 
-打开[交互讲义](https://moka11moka.github.io/NanoGPT-Muyan/#dataset)，换成 `hello world` 并隐藏目标。这次有 10 个预测位置。读到第一个 `o` 时，下一格该填什么？
+GPT 读 `X`，训练时对照 `Y` 计算损失。看最后一列，`hello wor` 后面是 `ld`（997）。
+
+打开[交互讲义](https://moka11moka.github.io/NanoGPT-Muyan/#dataset)，切到「字符 · hello」。`hel` 和 `hell` 都以 `l` 结尾，答案怎么变了？切到「字符 · hello world」，隐藏 10 个目标。第一个 `o` 后面是什么？
 
 ## 每行预测 4 次，为什么要取 5 个 ID？
 
-打开 [Notebook](dataset.ipynb)，或[直接用 Colab 写](https://colab.research.google.com/github/moka11moka/NanoGPT-Muyan/blob/main/01_transformer/01_tokenizer_and_dataset/02_next_token_dataset/dataset.ipynb)。先写 `make_example(ids)`，让它从 `hello` 得到输入 `hell` 和目标 `ello`。第五个字符 `o` 正好是第四道题的答案。
+打开 [Notebook](dataset.ipynb)，或[直接用 Colab 写](https://colab.research.google.com/github/moka11moka/NanoGPT-Muyan/blob/main/01_transformer/01_tokenizer_and_dataset/02_next_token_dataset/dataset.ipynb)。写 `make_example(ids)`，让 `hello` 错开一格，得到输入 `hell` 和目标 `ello`。
 
-再用[上一节的 8K 词表](../01_character_tokenizer/README.md)编码 `hello world` 和 `hello 世界！12+05=17`。课堂版分词器把两篇分别切成 5 个和 14 个 token。每篇末尾各加一个篇末标记（EOS），合起来有 21 个 ID，刚好能出 20 道题。
+换回[上一节的 8K 词表](../01_character_tokenizer/README.md)，`hello world` 和 `hello 世界！12+05=17` 分别有 5 和 14 个 token。各加一个篇末标记（EOS），共 21 个 ID，能预测 20 次。
 
 每次取 5 个 ID，下一行的起点向右移 4 格。试着把步长改成 5，看看漏掉了哪道题。改回来，再把得到的 5 行样本每两行组成一批。最后一批有几行？
 

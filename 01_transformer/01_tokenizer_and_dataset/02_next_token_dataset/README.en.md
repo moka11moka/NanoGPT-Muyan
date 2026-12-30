@@ -2,22 +2,22 @@
 
 [Lesson 1](../README.en.md) · [中文](README.md)
 
-After `hel` comes `l`. Read one more `l` and the answer changes to `o`. Why do two copies of the same letter have different targets?
+The 8K tokenizer from part 1 gave us five IDs for `hello world`. Write them twice and shift the second row one place left to get four prediction tasks.
 
-Write `hello` twice and shift the second line one place to the left. Look at the last two columns.
-
-| Prefix so far | `h` | `he` | `hel` | `hell` |
+| Prefix | `he` | `hell` | `hello` | `hello wor` |
 | --- | --- | --- | --- | --- |
-| Current input | h | e | l | l |
-| Next character | e | l | l | o |
+| Current input `X` | 337 | 697 | 84 | 2881 |
+| Target `Y` | 697 | 84 | 2881 | **997** |
 
-Open the [interactive lesson](https://moka11moka.github.io/NanoGPT-Muyan/#dataset-en). Switch to `hello world` and hide the targets. Now there are ten predictions. What follows the first `o`?
+GPT reads `X`. We compare its predictions with `Y` to compute the loss. In the last column, `ld` (997) follows `hello wor`.
+
+In the [interactive lesson](https://moka11moka.github.io/NanoGPT-Muyan/#dataset-en), switch to the character version of `hello`. Why do `hel` and `hell` end in the same letter but have different targets? Try `hello world` in character mode and hide the ten targets. What follows the first `o`?
 
 ## Why do four predictions need five IDs?
 
-Open the [notebook](dataset.en.ipynb) or [write the code in Colab](https://colab.research.google.com/github/moka11moka/NanoGPT-Muyan/blob/main/01_transformer/01_tokenizer_and_dataset/02_next_token_dataset/dataset.en.ipynb). Write `make_example(ids)` to turn `hello` into input `hell` and target `ello`. The fifth character, `o`, supplies the answer to the fourth question.
+Open the [notebook](dataset.en.ipynb) or [write the code in Colab](https://colab.research.google.com/github/moka11moka/NanoGPT-Muyan/blob/main/01_transformer/01_tokenizer_and_dataset/02_next_token_dataset/dataset.en.ipynb). Write `make_example(ids)` to shift `hello` into input `hell` and target `ello`.
 
-Use the [8K vocabulary from part 1](../01_character_tokenizer/README.en.md) to encode `hello world` and `hello 世界！12+05=17`. The class tokenizer gives 5 and 14 tokens respectively. Append one end-of-sequence marker (EOS) to each. That gives 21 IDs and 20 predictions.
+Switch back to the [8K vocabulary from part 1](../01_character_tokenizer/README.en.md). Re-encode `hello world` and `hello 世界！12+05=17` to get 5 and 14 tokens. Add one end-of-sequence marker (EOS) per text for 21 IDs and 20 predictions.
 
 Take five IDs at a time and advance by four. Try a stride of five. Which prediction disappears? Switch back and batch the resulting five rows in pairs. How many rows are in the last batch?
 

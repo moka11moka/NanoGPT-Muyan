@@ -4,27 +4,31 @@
 
 ## 第 1 课 · 从文字到训练样本
 
-沿着三条红线看下去。`hello world` 里的三个 `l` 都指向编号 2。可模型每次读到 `l`，接下来该猜的字母都一样吗？
+遮住 `hello world` 末尾的 `ld`。读到 `hello wor`，小 GPT 能一次补完吗？
 
 ![三个 l 共用编号 2，空格对应编号 4](tokenizer-preview.svg)
 
-[打开在线讲义](https://moka11moka.github.io/NanoGPT-Muyan/#tokenizer)，点一下 `hello world` 里的任意字母，看看它对应哪个编号。
+[打开在线讲义](https://moka11moka.github.io/NanoGPT-Muyan/#tokenizer)，点一个 `l`。沿图里的三条红线看，为什么三个位置共用编号 2？
 
-想离线阅读，在 GitHub 打开 [tokenizer.html](tokenizer.html)，点 **Download raw file**。双击下载的文件就能看两节讲义。
+离线阅读时，在 GitHub 打开 [tokenizer.html](tokenizer.html)，点 **Download raw file**，双击下载的文件。
 
-点击目录就能跳到想看的段落。读到哪张图，就在图下单步查看或播放这段动画。想听讲解时点「听讲解」，浏览器没有可用语音时，可以直接读图旁的文字。
+用目录跳转，在图下单步查看或播放。点「听讲解」可朗读，浏览器不支持时可读图旁的文字。
 
 ### [01 · 从字符到 8K 词表](https://moka11moka.github.io/NanoGPT-Muyan/#tokenizer)
 
-输入 `世界05`，看看课堂版 8K 分词器给它分配了哪些 ID。再输入自己写的一小段话，试试空格、中文和数字怎么切。
+用 `世界05` 和自己的短文试试 8K 分词器。空格、汉字和数字各占几格？
 
-对照逐位切分前后的 `05`，再看固定的 BPE 规则怎样把「世界」从 6 个字节合成一个 token。如果两条规则都能用，先用哪一条会影响结果吗？用 `abc` 试一次。最后点选 4K、8K、16K，比较同一批验证文本的 token 数和词嵌入表的参数量。
+开关「数字逐位切分」，观察 `05`。跟着 BPE 看「世界」的 6 个字节怎样合成一格，再用 `abc` 比较两种合并顺序。对照 4K、8K、16K 词表的验证集 token 数和词嵌入参数量。
+
+最后回到 `hello world`。课堂版 8K 分词器给出了 5 个 ID。
 
 [用 Notebook 训练自己的 8K 分词器](../01_transformer/01_tokenizer_and_dataset/01_character_tokenizer/tokenizer.ipynb)
 
 ### [02 · 构造训练样本](https://moka11moka.github.io/NanoGPT-Muyan/#dataset)
 
-回到字符表，先猜猜 `hel` 和 `hell` 后面各是什么。再换成 8K 词表，跟着窗口向右滑动。每次取 5 个 ID，为什么只移动 4 格？把步长改成 5，找出漏掉的那道题。
+图 1 沿用这 5 个 ID。错开一格，能出哪 4 道续写题？想手算时切到「字符 · hello」，比较 `hel` 和 `hell` 的答案。
+
+窗口每次取 5 格，为什么只移 4 格？试试步长 5，找出漏掉的预测。到图 6 切换「训练时」和「续写时」，看看哪一步需要答案。下一课再看 Embedding 怎样把输入 ID 变成向量。
 
 [用 Notebook 把样本组成一批](../01_transformer/01_tokenizer_and_dataset/02_next_token_dataset/dataset.ipynb) · [回到第 1 课](../01_transformer/01_tokenizer_and_dataset/README.md)
 
