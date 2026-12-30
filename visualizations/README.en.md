@@ -1,19 +1,32 @@
-# Interactive demos
+# Interactive lessons
 
 [中文](README.md) · [Project home](../README.en.md)
 
-## Lesson 1 · One animation, two exercises
+## Lesson 1 · From text to training examples
 
-![Characters, IDs and the vocabulary](tokenizer-preview.svg)
+Follow the three red lines. Each `l` in `hello world` maps to ID 2. Should the model predict the same letter after every `l`?
 
-Open [tokenizer.html](tokenizer.html) on GitHub and choose **Download raw file**, or use the local copy. Double-click the file and choose **English**. Both parts work offline. **Narrate** uses a local voice when available. You can always read the captions.
+![All three occurrences of l share ID 2. The space has ID 4.](tokenizer-preview.svg)
 
-| Part | Try this | Practice |
-| --- | --- | --- |
-| [01 · From characters to an 8K vocabulary](tokenizer.html#tokenizer-en) | Split `05` into digits. Swap the two BPE rules for `abc`. In **Train 8K**, follow the five merges that turn six bytes into ID `4741` for `世界`. | [Notebook](../01_transformer/01_tokenizer_and_dataset/01_character_tokenizer/tokenizer.en.ipynb) |
-| [02 · Build a next-token dataset](tokenizer.html#dataset-en) | Hide the targets and predict what follows `hel` and `hell`. In **Batches**, change the stride from 4 to 5. Which prediction disappears? | [Notebook](../01_transformer/01_tokenizer_and_dataset/02_next_token_dataset/dataset.en.ipynb) |
+[Open the interactive lesson](https://moka11moka.github.io/NanoGPT-Muyan/#tokenizer-en) and select any letter in `hello world` to trace its ID.
 
-Use the arrow keys to step and the space bar to play or pause. [Back to Lesson 1](../01_transformer/01_tokenizer_and_dataset/README.en.md)
+To work offline, open [tokenizer.html](tokenizer.html) on GitHub and choose **Download raw file**. Open the saved file and choose **English**. It contains both parts.
+
+Use the contents to jump to a passage. Each figure has its own controls. Step through it or play the animation as you read. Choose **Narrate** to listen, or read the accompanying text if your browser has no voice available.
+
+### [01 · From characters to an 8K vocabulary](https://moka11moka.github.io/NanoGPT-Muyan/#tokenizer-en)
+
+Enter `世界05` to see the IDs assigned by the class 8K tokenizer. Try a short text of your own. How does it handle spaces, Chinese characters and digits?
+
+Compare what happens to `05` when you split digits individually. Follow the fixed BPE rules that turn the six bytes of `世界` into one token. When two rules apply, does their order matter? Try `abc`. Then select 4K, 8K and 16K to compare token counts on the same validation text and the number of embedding parameters.
+
+[Train your own 8K tokenizer in the notebook](../01_transformer/01_tokenizer_and_dataset/01_character_tokenizer/tokenizer.en.ipynb)
+
+### [02 · Build a next-token dataset](https://moka11moka.github.io/NanoGPT-Muyan/#dataset-en)
+
+Return to the character vocabulary. Predict what follows `hel` and `hell`. Switch to the 8K tokenizer and follow the sliding window. Why take five IDs but move only four positions? Change the stride to five and find the missing prediction.
+
+[Build a batch in the notebook](../01_transformer/01_tokenizer_and_dataset/02_next_token_dataset/dataset.en.ipynb) · [Back to lesson 1](../01_transformer/01_tokenizer_and_dataset/README.en.md)
 
 ## Ten planned experiments
 

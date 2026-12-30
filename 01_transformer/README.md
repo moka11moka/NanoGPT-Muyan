@@ -6,7 +6,7 @@
 
 | 顺序 | 主题 | 动手试一试 |
 | --- | --- | --- |
-| 01 | [分词与训练样本](01_tokenizer_and_dataset/README.md) | 从 8 个字符到 8K 词表。先用 `hell` 和 `ello` 看懂输入与目标如何对齐，再用两篇短文组批。 |
+| 01 | [分词与训练样本](01_tokenizer_and_dataset/README.md) · [交互讲义](https://moka11moka.github.io/NanoGPT-Muyan/#tokenizer) | 从 8 个字符到 8K 词表。先用 `hell` 和 `ello` 看懂输入与目标如何对齐，再用两篇短文组批。 |
 | 02 | Embedding | 把一批输入 ID 换成向量。用字符表查看 `hello` 中两个 `l` 的向量，加上位置向量后再比较。 |
 | 03 | Softmax 与交叉熵 | 正确答案的概率从 0.1 涨到 0.9，损失降了多少？ |
 | 04 | 自注意力 | 用 Q、K 算出一行权重，再对 V 加权求和。去掉缩放，看看权重怎么变。 |
