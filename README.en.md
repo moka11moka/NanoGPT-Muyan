@@ -4,7 +4,7 @@
 
 Build a small GPT from scratch. Train it to finish stories and follow instructions, then write a program to grade its answers so it can learn from feedback.
 
-**[Start the interactive lesson](https://moka11moka.github.io/NanoGPT-Muyan/#tokenizer-en)** · [Code in Colab](https://colab.research.google.com/github/moka11moka/NanoGPT-Muyan/blob/main/01_transformer/01_tokenizer_and_dataset/01_character_tokenizer/tokenizer.en.ipynb) · [Preview the notebook](01_transformer/01_tokenizer_and_dataset/01_character_tokenizer/tokenizer.en.ipynb)
+**[Explore the course](https://moka11moka.github.io/NanoGPT-Muyan/#tokenizer-readme-en)** · [Interactive lesson](https://moka11moka.github.io/NanoGPT-Muyan/#tokenizer-en) · [Code in Colab](https://colab.research.google.com/github/moka11moka/NanoGPT-Muyan/blob/main/01_transformer/01_tokenizer_and_dataset/01_character_tokenizer/tokenizer.en.ipynb) · [Preview the notebook](01_transformer/01_tokenizer_and_dataset/01_character_tokenizer/tokenizer.en.ipynb)
 
 ## Course outline
 

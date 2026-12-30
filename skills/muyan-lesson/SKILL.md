@@ -33,6 +33,6 @@ description: 编写、改版或审校 NanoGPT-Muyan 的课程内容、中英文�
 
 1. 运行课程相关检查。用同一个输入核对 README、可视化与 Notebook，特别检查 ID、位置、单位、样本数和张量形状。
 2. 按根目录预览说明打开作者页和学生讲义。检查中英文桌面与窄屏，实际走一次单步、暂停、切换输入和章节跳转。明确记录无法实测的部分。
-3. 发布时沿用仓库既有流程。只发布学生内容。第 1 课保留 `#tokenizer`、`#dataset`、`#tokenizer-en`、`#dataset-en` 和各自的 Colab 入口。合入后核对线上版本和入口，区分合并完成与部署完成。
+3. 发布时从课程源文件生成学生网站。对照本地目录和学生目录，检查 README、学习路线、Notebook 只读视图、原文件下载、Colab 入口和动画。新增讲义时注册与章节的对应关系。第 1 课保留 `#tokenizer`、`#dataset`、`#tokenizer-en`、`#dataset-en` 及段落链接。合入后核对线上版本和入口，区分合并完成与部署完成。
 
 设计参考为 [Anthropic 的前端设计方法](https://github.com/anthropics/skills/tree/main/skills/frontend-design) 和 [Emil Kowalski 的交互动效方法](https://github.com/emilkowalski/skills)。执行本规范不依赖额外安装。

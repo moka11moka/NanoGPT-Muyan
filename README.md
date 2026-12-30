@@ -4,7 +4,7 @@
 
 从零手写一个小型 GPT，训练它续写短文、按指令答题，再用程序给答案打分，让模型从反馈中学习。
 
-**[打开第一课交互讲义](https://moka11moka.github.io/NanoGPT-Muyan/#tokenizer)** · [在 Colab 写代码](https://colab.research.google.com/github/moka11moka/NanoGPT-Muyan/blob/main/01_transformer/01_tokenizer_and_dataset/01_character_tokenizer/tokenizer.ipynb) · [预览 Notebook](01_transformer/01_tokenizer_and_dataset/01_character_tokenizer/tokenizer.ipynb)
+**[在线学习](https://moka11moka.github.io/NanoGPT-Muyan/#tokenizer-readme-zh)** · [第一课动画](https://moka11moka.github.io/NanoGPT-Muyan/#tokenizer) · [在 Colab 写代码](https://colab.research.google.com/github/moka11moka/NanoGPT-Muyan/blob/main/01_transformer/01_tokenizer_and_dataset/01_character_tokenizer/tokenizer.ipynb) · [预览 Notebook](01_transformer/01_tokenizer_and_dataset/01_character_tokenizer/tokenizer.ipynb)
 
 ## 课程目录
 
